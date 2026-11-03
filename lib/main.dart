@@ -9,8 +9,8 @@ import 'modules/vowel_game/providers/vowel_game_provider.dart';
 import 'modules/syllable_game/providers/syllable_game_provider.dart';
 import 'modules/ble/services/ble_service.dart';
 import 'core/services/audio_service.dart';
-import 'core/widgets/main_navigation.dart';
-import 'core/widgets/ble_connection_splash.dart';
+import 'figma/catalogo_telas_page.dart';
+import 'figma/telas/tela_01_abertura.dart';
 
 void main() {
   debugPrint('Starting application...');
@@ -87,8 +87,18 @@ class MainApp extends StatelessWidget {
         title: 'Educare',
         debugShowCheckedModeBanner: false,
         theme: EducareTema.tema,
-        home: BleConnectionSplash(
-          nextScreen: const MainNavigation(),
+        // Abre na tela 01 do Figma. Enquanto a tela 02 não existe, segue para o
+        // catálogo de telas (teste), que também dá acesso ao controle e ao app antigo.
+        home: Builder(
+          builder: (context) {
+            // Atalho de teste só na web: ?tela=10 abre direto a tela 10 do Figma
+            final atalho = CatalogoTelasPage.prontas[Uri.base.queryParameters['tela']];
+            if (atalho != null) return atalho(context);
+            return Tela01Abertura(
+            aoTerminar: () => Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const CatalogoTelasPage())),
+            );
+          },
         ),
       ),
     );
