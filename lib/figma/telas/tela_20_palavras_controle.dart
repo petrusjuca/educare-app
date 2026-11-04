@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/educare_cores.dart';
 import '../../core/widgets/figma_frame.dart';
+import '../../core/widgets/mascote_vivo.dart';
 import '../widgets/molde_palavras.dart';
 import '../widgets/molde_trilha.dart';
 
@@ -47,8 +48,7 @@ class Tela20PalavrasControle extends StatelessWidget {
                     child: Image.asset('assets/images/figma/t20_controle.png')),
                 // Botão e mascote iguais aos da tela 10, só mais abaixo (+7 e +12 px)
                 Positioned(left: 77 - 39, top: 512 - 241, child: BotaoSom(vogal: vogal.toUpperCase(), aoTocar: aoTocarSom)),
-                Positioned(left: 266 - 39, top: 508 - 241, width: 58,
-                    child: Image.asset('assets/images/figma/passo_mascote_pequeno.png')),
+                mascotePequeno(268 - 39, 510 - 241), // mascote vivo (peças do Figma)
               ],
             ),
           ),

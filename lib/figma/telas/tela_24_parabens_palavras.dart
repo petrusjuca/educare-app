@@ -24,6 +24,7 @@ class Tela24ParabensPalavras extends StatelessWidget {
       imagem: 'assets/images/figma/t24_mascote.png',
       topoImagem: 291,
       alturaImagem: 353,
+      deslocamento: const Offset(3, 2), // mascote e fundo da 24: 3 px à direita e 2 px abaixo da 12
       aoAvancar: aoAvancar,
       comemorar: true,
     );

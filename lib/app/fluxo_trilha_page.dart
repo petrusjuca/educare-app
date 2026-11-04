@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/services/audio_service.dart';
 import '../core/widgets/animacoes.dart';
+import '../core/widgets/mascote_vivo.dart';
 import '../figma/telas/tela_10_conhecendo.dart';
 import '../figma/telas/tela_11_reconheca_controle.dart';
 import '../figma/telas/tela_12_parabens.dart';
@@ -35,7 +36,9 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
       final antes = trilha.acertosPasso4;
       trilha.aperto(botao);
       if (noPasso4 && trilha.resposta == null && 'AEIOU'.contains(botao) && botao.length == 1) {
-        _voz.efeito(trilha.acertosPasso4 > antes ? 'acerto' : 'erro');
+        final acertou = trilha.acertosPasso4 > antes;
+        _voz.efeito(acertou ? 'acerto' : 'erro');
+        MascoteVivo.reagir(acertou ? ReacaoMascote.pulo : ReacaoMascote.tremida);
       }
     });
   }

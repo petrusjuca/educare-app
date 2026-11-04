@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/services/audio_service.dart';
 import '../core/widgets/animacoes.dart';
+import '../core/widgets/mascote_vivo.dart';
 import '../figma/telas/tela_20_palavras_controle.dart';
 import '../figma/telas/tela_21_palavra_lacunas.dart';
 import '../figma/telas/tela_24_parabens_palavras.dart';
@@ -48,6 +49,7 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
     if (botao == esperada) {
       _controle.enviar('ACERTOU');
       _voz.playSyllable(_silaba(_preenchidas)); // completou SA… e depois PO
+      MascoteVivo.reagir(ReacaoMascote.pulo);
       setState(() => _preenchidas++);
       if (_preenchidas == lacunas.length) {
         // Depois da sílaba, a palavra inteira; depois o Parabéns
@@ -63,6 +65,7 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
     } else {
       _controle.enviar('ERROU');
       _voz.efeito('erro');
+      MascoteVivo.reagir(ReacaoMascote.tremida);
     }
   }
 

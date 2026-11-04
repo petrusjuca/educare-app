@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
 import '../../core/widgets/animacoes.dart';
 import '../../core/widgets/figma_frame.dart';
+import '../../core/widgets/mascote_vivo.dart';
 
 /// Tela 09 — Mapa da Trilha das vogais (pedagogia/design/telas_figma/09_trilha_vogais_mapa.png, 402 × 1498).
 ///
@@ -124,6 +125,20 @@ class Tela09TrilhaVogais extends StatelessWidget {
       // --- Desenhos (recortes com a sombra oval de cada um) ---
       for (final d in _desenhos)
         Positioned(left: d.x, top: d.y, width: d.largura, child: Image.asset('assets/images/figma/${d.arquivo}')),
+      // Mascotes vivos (peças do Figma com fundo transparente)
+      MascoteVivo.posicionado(
+        imagem: 'assets/images/figma/mascote_mapa_feliz.png',
+        mascote: const Rect.fromLTWH(274, 256, 108, 108),
+        sombra: 'assets/images/figma/mascote_mapa_feliz_sombra.png',
+        sombraEm: const Rect.fromLTWH(309, 343, 64, 24),
+      ),
+      MascoteVivo.posicionado(
+        imagem: 'assets/images/figma/mascote_mapa_triste.png',
+        mascote: const Rect.fromLTWH(275, 1169, 126, 126),
+        sombra: 'assets/images/figma/mascote_mapa_triste_sombra.png',
+        sombraEm: const Rect.fromLTWH(296, 1249, 86, 33),
+        jeito: JeitoMascote.confuso,
+      ),
       // --- Cartões das letras ---
       for (final c in _cartoes)
         Positioned(
@@ -244,11 +259,9 @@ class _Desenho {
 }
 
 const _desenhos = [
-  _Desenho('t09_mascote_feliz.png', 295, 269, 88),
   _Desenho('t09_sapo.png', 16, 425, 87),
   _Desenho('t09_abelha.png', 314, 628, 65),
   _Desenho('t09_aviao.png', 26, 924, 96),
-  _Desenho('t09_mascote_triste.png', 295, 1194, 88),
 ];
 
 /// Um cartão "Letra X" (146 × 82): posição, cores e ícone, como no PNG.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
 import '../../core/widgets/figma_frame.dart';
+import '../../core/widgets/mascote_vivo.dart';
 import '../widgets/molde_trilha.dart';
 
 /// Tela 10 — Passo 1 "Conhecendo a vogal" (pedagogia/design/telas_figma/10_vogal1_conhecendo.png).
@@ -39,8 +40,7 @@ class Tela10Conhecendo extends StatelessWidget {
                 Positioned(left: 311 - 39, top: 379 - 241, width: 26,
                     child: Image.asset('assets/images/figma/passo_risco_dir.png')),
                 Positioned(left: 77 - 39, top: 505 - 241, child: BotaoSom(vogal: vogal.toUpperCase(), aoTocar: aoTocarSom)),
-                Positioned(left: 266 - 39, top: 496 - 241, width: 58,
-                    child: Image.asset('assets/images/figma/passo_mascote_pequeno.png')),
+                mascotePequeno(268 - 39, 498 - 241), // mascote vivo (peças do Figma)
               ],
             ),
           ),

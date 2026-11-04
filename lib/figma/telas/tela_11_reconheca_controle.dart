@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/educare_cores.dart';
 import '../../core/widgets/figma_frame.dart';
+import '../../core/widgets/mascote_vivo.dart';
 import '../widgets/molde_trilha.dart';
 
 /// Tela 11 — Passo "Reconheça no controle" (pedagogia/design/telas_figma/11_vogal2_reconheca_controle.png).
@@ -51,8 +52,7 @@ class Tela11ReconhecaControle extends StatelessWidget {
                     child: Image.asset('assets/images/figma/t11_controle.png', semanticLabel: 'Controle do Educare')),
                 // Som e mascote: iguais à tela 10, só que 7 e 12 px mais abaixo
                 Positioned(left: 77 - 39, top: 512 - 241, child: BotaoSom(vogal: v, aoTocar: aoTocarSom)),
-                Positioned(left: 266 - 39, top: 508 - 241, width: 58,
-                    child: Image.asset('assets/images/figma/passo_mascote_pequeno.png')),
+                mascotePequeno(268 - 39, 510 - 241), // mascote vivo (peças do Figma)
               ],
             ),
           ),

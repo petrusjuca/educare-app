@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
 import '../../core/widgets/figma_frame.dart';
+import '../../core/widgets/mascote_vivo.dart';
 import '../widgets/molde_resposta.dart';
 import '../widgets/molde_trilha.dart';
 
@@ -49,8 +50,7 @@ class Tela15Exercitar extends StatelessWidget {
                 Positioned(left: 149.6 - 39, top: 306.8 - 241, child: Text(v, style: letra)),
                 Positioned(left: 77 - 39, top: 505 - 241, child: BotaoSom(vogal: v, aoTocar: aoTocarSom)),
                 // Mascote: recorte x 270–332, y 491–548
-                Positioned(left: 270 - 39, top: 491 - 241, width: 63, height: 58,
-                    child: Image.asset('assets/images/figma/t15_mascote.png', fit: BoxFit.fill)),
+                mascotePequeno(271 - 39, 492 - 241, escala: 60 / 54), // mascote vivo, 11 % maior que o da tela 10
               ],
             ),
           ),

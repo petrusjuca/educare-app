@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/theme/educare_cores.dart';
 import '../../../../core/widgets/animacoes.dart';
 import '../../../../core/widgets/figma_frame.dart';
+import '../../../../core/widgets/mascote_vivo.dart';
 import '../../../../figma/widgets/molde_trilha.dart';
 import '../../models/humor_model.dart';
 import '../../providers/humor_provider.dart';
@@ -13,7 +14,7 @@ import '../widgets/barra_emocao.dart';
 /// Todas as posições são as medidas no PNG (402 de largura). É só registro: o app não analisa o humor.
 class HumorPage extends StatelessWidget {
   /// O Figma não tem botão para seguir. Depois que a criança marca o humor, aparece um AVANÇAR
-  /// (o mesmo das telas da trilha) e o mascote pulsa; tocar em qualquer um dos dois chama isto.
+  /// (o mesmo das telas da trilha), que chama isto.
   final VoidCallback? aoContinuar;
 
   const HumorPage({super.key, this.aoContinuar});
@@ -61,15 +62,10 @@ class HumorPage extends StatelessWidget {
               style: GoogleFonts.nunito(fontSize: 30, fontWeight: FontWeight.w900, color: EducareCores.textoPergunta,
                   height: 1.337, letterSpacing: -0.3)),
         ),
-        Positioned(
-          left: 279, top: 221.5, width: 90,
-          child: Pulsar(
-            ligado: marcou && aoContinuar != null,
-            child: Apertavel(
-              aoTocar: aoContinuar,
-              child: Image.asset('assets/images/figma/humor_mascote.png', semanticLabel: 'Mascote do Educare'),
-            ),
-          ),
+        // Mascote vivo (imagem do Figma com fundo transparente): respira; tocar faz ele pular
+        MascoteVivo.posicionado(
+          imagem: 'assets/images/figma/mascote_humor.png',
+          mascote: const Rect.fromLTWH(265, 214, 114, 97),
         ),
         // Cartão branco: 330 × 343, cantos 15, sombra 0 4 4
         Positioned(

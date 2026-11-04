@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
 import '../../core/widgets/animacoes.dart';
 import '../../core/widgets/figma_frame.dart';
+import '../../core/widgets/mascote_vivo.dart';
 import 'molde_trilha.dart';
 
 /// Peças das telas de resposta (Figma 12/16/18 "Parabéns!" e 14 "Atenção!") e o título de passo
@@ -38,6 +39,9 @@ class TelaResposta extends StatelessWidget {
 
   final VoidCallback? aoAvancar;
 
+  /// Desloca fundo, sombra e mascote (a tela 24 está 3 px à direita e 2 px abaixo da 12).
+  final Offset deslocamento;
+
   /// Parabéns: chuva de confetes e o mascote pula. Atenção: o balão balança ("ops!").
   final bool comemorar;
   final bool tremer;
@@ -57,7 +61,52 @@ class TelaResposta extends StatelessWidget {
     this.aoAvancar,
     this.comemorar = false,
     this.tremer = false,
+    this.deslocamento = Offset.zero,
   });
+
+  // Caixas no Figma (telas 12 e 14): fundo branco, sombra e mascote (medidas nas peças exportadas)
+  static const _fundo = Rect.fromLTWH(26, 301, 347, 347);
+  static const _sombraFeliz = Rect.fromLTWH(96, 549, 202, 63);
+  static const _sombraConfuso = Rect.fromLTWH(100, 521, 202, 63);
+  static const _mascoteFeliz = Rect.fromLTWH(0, 241, 338, 366);
+  static const _mascoteConfuso = Rect.fromLTWH(24, 284, 360, 360);
+
+  Widget _mascote() {
+    // Telas sem peças separadas (outro uso do molde): o recorte do PNG, parado
+    if (!comemorar && !tremer) {
+      return Positioned(left: 27, top: topoImagem, width: 345, height: alturaImagem,
+          child: Image.asset(imagem, fit: BoxFit.fill));
+    }
+    final d = deslocamento;
+    final fundo = _fundo.shift(d);
+    final sombra = (comemorar ? _sombraFeliz : _sombraConfuso).shift(d);
+    final mascote = (comemorar ? _mascoteFeliz : _mascoteConfuso).shift(d);
+    final tudo = fundo.expandToInclude(sombra).expandToInclude(mascote);
+    Rect rel(Rect r) => r.shift(-tudo.topLeft);
+    return Positioned.fromRect(
+      rect: tudo,
+      child: Entrada(
+        atraso: const Duration(milliseconds: 200),
+        de: Offset(0, comemorar ? 80 : 30),
+        escalaInicial: comemorar ? 0.6 : 0.9,
+        duracao: const Duration(milliseconds: 700),
+        curva: comemorar ? Curves.elasticOut : Curves.easeOutBack,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Positioned.fromRect(rect: rel(fundo),
+              child: Image.asset('assets/images/figma/resposta_fundo.png', fit: BoxFit.fill)),
+          Positioned.fill(
+            child: MascoteVivo(
+              imagem: comemorar ? 'assets/images/figma/mascote_feliz.png' : 'assets/images/figma/mascote_confuso.png',
+              caixa: rel(mascote),
+              sombra: 'assets/images/figma/resposta_sombra.png',
+              caixaSombra: rel(sombra),
+              jeito: comemorar ? JeitoMascote.feliz : JeitoMascote.confuso,
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,16 +147,8 @@ class TelaResposta extends StatelessWidget {
             ),
           ),
         ),
-        // Mascote sobe pulando (no Parabéns, com mais pulo)
-        Positioned(left: 27, top: topoImagem, width: 345, height: alturaImagem,
-            child: Entrada(
-              atraso: const Duration(milliseconds: 200),
-              de: Offset(0, comemorar ? 80 : 30),
-              escalaInicial: comemorar ? 0.6 : 0.9,
-              duracao: const Duration(milliseconds: 700),
-              curva: comemorar ? Curves.elasticOut : Curves.easeOutBack,
-              child: Image.asset(imagem, fit: BoxFit.fill),
-            )),
+        // Fundo branco + mascote vivo (peças do Figma). Sobe pulando ao abrir.
+        _mascote(),
         Positioned(left: 67, top: 701,
             child: Entrada(atraso: const Duration(milliseconds: 450), child: BotaoAvancar(aoTocar: aoAvancar))),
         if (comemorar) const Positioned.fill(child: Confetes()),
