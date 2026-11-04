@@ -128,7 +128,25 @@ class BleService {
   }
 
   // Connect to a specific device
-  Future<bool> connectToDevice(BluetoothDevice device) async {
+  /// Conexão em andamento (só pode haver UMA).
+  Future<bool>? _conectando;
+
+  /// Conecta ao controle. Se já há uma conexão em andamento, espera ela em vez de abrir outra:
+  /// duas ao mesmo tempo se sabotam (o disconnect() de uma, ao falhar, derruba a outra) e
+  /// nenhuma conecta — era o "aparece mas não conecta" de 04/11 (prints com 2 "tentativa 3").
+  Future<bool> connectToDevice(BluetoothDevice device) {
+    if (_connectedDevice?.remoteId == device.remoteId && isConnected) return Future.value(true);
+    final andamento = _conectando;
+    if (andamento != null) {
+      _evento('já está conectando: esperando a tentativa atual');
+      return andamento;
+    }
+    final nova = _conectar(device).whenComplete(() => _conectando = null);
+    _conectando = nova;
+    return nova;
+  }
+
+  Future<bool> _conectar(BluetoothDevice device) async {
     try {
       // No Android, conectar com a busca ligada costuma falhar (erro 133): para a busca antes
       await FlutterBluePlus.stopScan();
