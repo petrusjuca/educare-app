@@ -102,6 +102,8 @@ class HumorPage extends StatelessWidget {
             ),
           ),
         ],
+        // Narração ao abrir (gravações da equipe)
+        const Positioned(left: 0, top: 0, child: FalaAoAbrir(['falas/humor_bemvindo', 'falas/humor_deslize'])),
         // Fora do Figma (ver aoContinuar): só aparece depois de marcar o humor
         if (marcou && aoContinuar != null)
           Positioned(left: 63, top: 760, child: Entrada(de: const Offset(0, 40), child: BotaoAvancar(aoTocar: aoContinuar))),

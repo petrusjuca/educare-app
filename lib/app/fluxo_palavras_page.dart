@@ -37,6 +37,7 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
     _controle = context.read<ControleEducare>();
     // Depois do 1º quadro: enviar avisa outras telas (histórico), e isso não pode acontecer no meio da montagem
     WidgetsBinding.instance.addPostFrameCallback((_) => _controle.enviar('LED:OFF'));
+    _falarEtapa();
     _sub = _controle.botoes.listen(_aperto);
   }
 
@@ -54,7 +55,9 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
           if (mounted) _voz.playWord(palavra);
         });
         Timer(const Duration(milliseconds: 2400), () {
-          if (mounted) setState(() => _etapa = 'parabens');
+          if (!mounted) return;
+          setState(() => _etapa = 'parabens');
+          _falarEtapa();
         });
       }
     } else {
@@ -70,6 +73,20 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
     super.dispose();
   }
 
+  /// Narração ao entrar em cada etapa (gravações da equipe).
+  void _falarEtapa() {
+    final falas = switch (_etapa) {
+      'controle' => ['falas/palavras_instrucao'],
+      'parabens' => ['falas/parabens'],
+      _ => <String>[],
+    };
+    if (falas.isEmpty) return;
+    final etapa = _etapa;
+    Future.delayed(Duration(milliseconds: etapa == 'parabens' ? 900 : 350), () {
+      if (mounted && _etapa == etapa) _voz.falar(falas, esperarAtual: true);
+    });
+  }
+
   /// Seta "‹"/"←" e botão voltar do Android: do jogo volta para a explicação; dela, sai da trilha.
   void _voltar() {
     if (_etapa == 'jogo') {
@@ -77,6 +94,7 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
         _etapa = 'controle';
         _preenchidas = 0;
       });
+      _falarEtapa();
     } else {
       Navigator.of(context).pop();
     }

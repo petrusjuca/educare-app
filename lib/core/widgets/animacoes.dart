@@ -359,6 +359,28 @@ class _SomAoAbrirState extends State<SomAoAbrir> {
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
+/// Narra gravações da equipe quando aparece na tela (ex.: o "Bem-vindo!" do humor).
+class FalaAoAbrir extends StatefulWidget {
+  final List<String> falas;
+  const FalaAoAbrir(this.falas, {super.key});
+
+  @override
+  State<FalaAoAbrir> createState() => _FalaAoAbrirState();
+}
+
+class _FalaAoAbrirState extends State<FalaAoAbrir> {
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 450), () {
+      if (mounted) AudioService().falar(widget.falas, esperarAtual: true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
 /// Transição entre telas: a nova sobe um pouco e aparece; a antiga fica parada por baixo.
 class RotaEducare<T> extends PageRouteBuilder<T> {
   RotaEducare({required WidgetBuilder builder, super.settings})

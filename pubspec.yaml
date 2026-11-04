@@ -31,6 +31,7 @@ flutter:
     - assets/audio/silabas/
     - assets/audio/palavras/
     - assets/audio/efeitos/
+    - assets/audio/falas/
 
   # fonts:
   #   - family: CustomFont

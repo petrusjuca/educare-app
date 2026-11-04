@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
@@ -21,14 +22,35 @@ class AudioService {
   /// Liga/desliga os sons de interface (a voz das vogais continua).
   bool efeitosLigados = true;
 
+  /// Cada fala nova ganha um número; uma sequência para quando aparece outra mais nova.
+  int _geracao = 0;
+  bool _falando = false;
+
   /// O audioplayers já procura dentro de "assets/": o caminho aqui começa em "audio/".
-  Future<void> _tocar(String pasta, String nome) async {
-    final arquivo = 'audio/$pasta/${nome.toUpperCase()}.mp3';
+  Future<void> _tocar(String pasta, String nome) => falar(['$pasta/${nome.toUpperCase()}']);
+
+  /// Fala uma sequência de gravações (caminhos dentro de assets/audio, sem ".mp3"),
+  /// ex.: ['falas/passo1', 'vogais/A']. Corta o que estiver falando, a não ser que
+  /// [esperarAtual] seja true: aí espera a fala atual terminar (ex.: o "Avançar!").
+  Future<void> falar(List<String> arquivos, {bool esperarAtual = false}) async {
+    final minha = ++_geracao;
     try {
-      await _voz.stop();
-      await _voz.play(AssetSource(arquivo));
+      if (esperarAtual && _falando) {
+        await _voz.onPlayerComplete.first.timeout(const Duration(seconds: 3), onTimeout: () {});
+      } else {
+        await _voz.stop();
+      }
+      for (final a in arquivos) {
+        if (minha != _geracao) return; // outra fala começou
+        _falando = true;
+        final fim = _voz.onPlayerComplete.first;
+        await _voz.play(AssetSource('audio/$a.mp3'));
+        await fim.timeout(const Duration(seconds: 20), onTimeout: () {});
+      }
     } catch (e) {
-      if (kDebugMode) debugPrint('Áudio não tocou ($arquivo): $e');
+      if (kDebugMode) debugPrint('Áudio não tocou ($arquivos): $e');
+    } finally {
+      if (minha == _geracao) _falando = false;
     }
   }
 
@@ -54,7 +76,13 @@ class AudioService {
   }
 
   /// Para a voz (ao sair de uma tela).
-  Future<void> parar() => _voz.stop();
+  Future<void> parar() async {
+    _geracao++;
+    _falando = false;
+    try {
+      await _voz.stop();
+    } catch (_) {}
+  }
 
   void dispose() {
     _voz.dispose();

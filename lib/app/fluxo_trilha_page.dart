@@ -38,10 +38,6 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
         _voz.efeito(trilha.acertosPasso4 > antes ? 'acerto' : 'erro');
       }
     });
-    // Passo 1 é "Observe a letra e escute seu som": a vogal toca sozinha ao abrir
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && trilha.passo == 1) _voz.playVowel(trilha.vogal);
-    });
   }
 
   final _voz = AudioService();
@@ -78,9 +74,36 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
     if (!t.voltar()) Navigator.of(context).pop();
   }
 
+  String? _narrada;
+
+  /// Narração (gravações da equipe) de cada tela, uma vez ao abrir. As frases que citam a
+  /// vogal ("…a vogal A") só existem para o A: nas outras vogais toca só a parte geral.
+  void _narrar(TrilhaVogais t, String chave) {
+    if (chave == _narrada) return;
+    _narrada = chave;
+    final a = t.vogal == 'A';
+    final falas = switch ((t.resposta, t.passo)) {
+      ('parabens', _) => ['falas/parabens_resposta'],
+      ('atencao', _) => ['falas/atencao'],
+      (_, 1) => ['falas/passo1', 'vogais/${t.vogal}'],
+      (_, 2) => ['falas/passo2_titulo', if (a) 'falas/passo2_vogal_A'],
+      (_, 3) => ['falas/passo3', 'falas/pressione'],
+      (_, 4) => ['falas/passo4_titulo', if (a) 'falas/passo4_vogal_A'],
+      (_, 5) => ['falas/pressione'],
+      _ => <String>[],
+    };
+    if (falas.isEmpty) return;
+    // Depois do quadro (e do "Avançar!", se estiver falando); Parabéns/Atenção: depois da musiquinha
+    final atraso = Duration(milliseconds: t.resposta == null ? 350 : 900);
+    Future.delayed(atraso, () {
+      if (mounted && _narrada == chave) _voz.falar(falas, esperarAtual: true);
+    });
+  }
+
   /// A tela do momento. A Key muda a cada passo/resposta: é ela que dispara a animação de troca.
   Widget _tela(TrilhaVogais t) {
     final chave = ValueKey('${t.vogal}-${t.passo}-${t.resposta}');
+    _narrar(t, chave.value);
     // Tela de resposta por cima do passo (acerto → Parabéns; erro → Atenção)
     if (t.resposta == 'parabens') {
       return Tela12Parabens(key: chave, aoAvancar: t.avancar);
@@ -108,8 +131,10 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
         vogal: t.vogal,
         aoAvancar: t.avancar,
         aoVoltar: voltar,
-        // Ainda não há gravação de "abelha"/"avião": o cartão toca o som da vogal
-        aoTocarPalavra: (_) => som(),
+        // Gravações "A de abelha" / "A de avião"; nas outras vogais ainda não há: toca a vogal
+        aoTocarPalavra: (p) => t.vogal == 'A'
+            ? _voz.falar([p == 'abelha' ? 'falas/A_de_abelha' : 'falas/A_de_aviao'])
+            : som(),
       ),
       3 => Tela11ReconhecaControle(
         key: chave,

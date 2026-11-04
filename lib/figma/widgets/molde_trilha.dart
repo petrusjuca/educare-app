@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
+import '../../core/services/audio_service.dart';
 import '../../core/widgets/animacoes.dart';
 
 /// Peças do molde das telas da trilha (Figma 10–18 e 20–24), com as medidas do PNG.
@@ -312,7 +313,13 @@ class BotaoAvancar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Apertavel(
-      aoTocar: aoTocar,
+      // Fala "Avançar!" (gravação da equipe); a narração da próxima tela espera ela terminar
+      aoTocar: aoTocar == null
+          ? null
+          : () {
+              AudioService().falar(['falas/avancar']);
+              aoTocar!();
+            },
       child: SizedBox(
         width: 276,
         height: 57,
