@@ -24,6 +24,8 @@ class ControleEducare extends ChangeNotifier {
         notifyListeners();
       }),
     );
+    // Etapas da conexão no histórico do 🐞 (para diagnosticar à distância pelo print)
+    _subs.add(_ble.eventos.listen((m) => _registrar('BT: $m')));
     _conectado = _ble.isConnected;
   }
 
