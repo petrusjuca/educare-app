@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../core/theme/educare_cores.dart';
+import '../../core/widgets/figma_frame.dart';
+import 'molde_trilha.dart';
+
+/// Peças das telas de resposta (Figma 12/16/18 "Parabéns!" e 14 "Atenção!") e o título de passo
+/// das telas 15 e 17. Coordenadas na moldura do Figma (402 × 874), medidas no PNG com tool/figma.
+
+/// Sombra 0 4 4 preto 25% (a mesma do molde_trilha: balões, cartões e botões).
+const sombraFigma = [BoxShadow(color: Color(0x40000000), blurRadius: 4, offset: Offset(0, 4))];
+
+/// Azul de fundo das telas de resposta (medido no PNG; ainda não está no DESIGN_TOKENS.md).
+const corFundoResposta = Color(0xFF9DC4D6);
+
+/// Molde das telas de resposta: arcos em cima e embaixo, balão com título e mensagem,
+/// ilustração (recorte do PNG, com o fundo branco irregular) e botão AVANÇAR.
+class TelaResposta extends StatelessWidget {
+  final Color corBalao;
+  final Color corTexto;
+  final String titulo;
+
+  /// Linhas separadas por "\n". A 1ª sai mais grossa (w900) e as outras w800, como no Figma.
+  final String mensagem;
+
+  /// Centro (x, na tela) do título e de cada linha: no Figma cada linha ficou 1–4 px fora do centro do balão.
+  final double centroTitulo;
+  final List<double> centrosLinhas;
+
+  /// Topo da caixa de texto da 1ª linha da mensagem (as outras descem 27 px cada).
+  final double topoMensagem;
+
+  /// Recorte do PNG (x 27, largura 345) com o mascote e o fundo branco irregular.
+  final String imagem;
+  final double topoImagem;
+  final double alturaImagem;
+
+  final VoidCallback? aoAvancar;
+
+  const TelaResposta({
+    super.key,
+    required this.corBalao,
+    required this.corTexto,
+    required this.titulo,
+    required this.mensagem,
+    required this.centroTitulo,
+    required this.centrosLinhas,
+    required this.topoMensagem,
+    required this.imagem,
+    required this.topoImagem,
+    required this.alturaImagem,
+    this.aoAvancar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final linhas = mensagem.split('\n');
+    return FigmaFrame(
+      fundo: corFundoResposta,
+      children: [
+        // Arcos: recortes do PNG 12 (a 14 tem os mesmos pixels), y 0–64 e 792–873
+        Positioned(left: 0, top: 0, width: larguraFigma, height: 65,
+            child: Image.asset('assets/images/figma/t12_arco_cima.png', fit: BoxFit.fill)),
+        Positioned(left: 0, top: 791, width: larguraFigma, height: 83,
+            child: Image.asset('assets/images/figma/t12_arco_baixo.png', fit: BoxFit.fill)),
+        // Balão: x 37–368, y 111–263, cantos 37, sombra 0 4 4
+        Positioned(
+          left: 37, top: 111,
+          child: Container(
+            width: 331,
+            height: 152,
+            decoration: BoxDecoration(color: corBalao, borderRadius: BorderRadius.circular(37), boxShadow: sombraFigma),
+          ),
+        ),
+        // Título: base da linha em y 155.3 (Nunito 900, 34.3)
+        _linha(titulo, centroTitulo, 120.6, 34.3, FontWeight.w900),
+        for (var i = 0; i < linhas.length; i++)
+          _linha(linhas[i], i < centrosLinhas.length ? centrosLinhas[i] : 202.5, topoMensagem + 27 * i, 19.1,
+              i == 0 ? FontWeight.w900 : FontWeight.w800),
+        Positioned(left: 27, top: topoImagem, width: 345, height: alturaImagem,
+            child: Image.asset(imagem, fit: BoxFit.fill)),
+        Positioned(left: 67, top: 701, child: BotaoAvancar(aoTocar: aoAvancar)),
+      ],
+    );
+  }
+
+  /// Uma linha de texto centrada em [centro] (caixa de 340 px, sem quebra).
+  Widget _linha(String texto, double centro, double topo, double tamanho, FontWeight peso) {
+    return Positioned(
+      left: centro - 170, top: topo, width: 340,
+      child: Text(texto,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          softWrap: false,
+          style: GoogleFonts.nunito(fontSize: tamanho, fontWeight: peso, color: corTexto)),
+    );
+  }
+}
+
+/// Variação do TituloPasso (molde_trilha), com as MESMAS medidas, para as telas 15 e 17:
+/// - o subtítulo usa a quebra de linha do texto ("\n") e não tem largura fixa: na 15 a 1ª linha
+///   ("Escute, pressione e repita") mede ~224 px e quebraria no lugar errado na caixa de 225 do molde;
+/// - o título pode mudar de lugar e o círculo pode subir sem mover o número (na 17 o título fica
+///   ao lado do círculo, sem subtítulo, e o círculo está 1 px acima).
+/// Posicione em top 158 (topo do círculo da tela 10).
+class TituloPassoLivre extends StatelessWidget {
+  final int numero;
+  final String titulo;
+  final String? subtitulo;
+  final Offset posTitulo; // caixa do título em relação ao topo do círculo
+  final double ajusteCirculo; // desloca só o círculo azul
+
+  const TituloPassoLivre({
+    super.key,
+    required this.numero,
+    required this.titulo,
+    this.subtitulo,
+    this.posTitulo = const Offset(104.5, -5.3),
+    this.ajusteCirculo = 0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = subtitulo;
+    return SizedBox(
+      width: 402,
+      height: 90,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 46, top: ajusteCirculo, width: 47, height: 47,
+            child: const DecoratedBox(
+                decoration: BoxDecoration(color: EducareCores.azulPrimario, shape: BoxShape.circle)),
+          ),
+          Positioned(
+            left: 46, top: 0, width: 47, height: 47,
+            child: Center(
+              child: Text('$numero',
+                  style: GoogleFonts.nunito(fontSize: 25, fontWeight: FontWeight.w900, color: EducareCores.branco)),
+            ),
+          ),
+          Positioned(
+            left: posTitulo.dx, top: posTitulo.dy,
+            child: Text(titulo,
+                softWrap: false,
+                style: GoogleFonts.nunito(fontSize: 22.4, fontWeight: FontWeight.w900, color: EducareCores.azulPrimario)),
+          ),
+          if (sub != null)
+            Positioned(
+              left: 104.5, top: 24.4,
+              child: Text(sub,
+                  softWrap: false,
+                  style: GoogleFonts.nunito(
+                      fontSize: 18.2, fontWeight: FontWeight.w800, color: EducareCores.azulEscuro, height: 1.43)),
+            ),
+        ],
+      ),
+    );
+  }
+}
