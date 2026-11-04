@@ -25,6 +25,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/figma/
+    - assets/fonts/
     - assets/audio/
     - assets/audio/vogais/
     - assets/audio/silabas/

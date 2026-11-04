@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'core/theme/educare_tema.dart';
 import 'modules/word_game/providers/word_game_provider.dart';
@@ -16,6 +19,14 @@ import 'app/trilha_vogais.dart';
 
 void main() {
   debugPrint('Starting application...');
+  // Fontes vêm de assets/fonts/ (dentro do app): o tablet da escola pode estar sem internet.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  // Licenças OFL das fontes (aparecem em "Licenças" do app).
+  LicenseRegistry.addLicense(() async* {
+    for (final f in ['Nunito', 'Poppins', 'Fredoka']) {
+      yield LicenseEntryWithLineBreaks([f], await rootBundle.loadString('assets/fonts/OFL-$f.txt'));
+    }
+  });
   runApp(const MainApp());
 }
 
