@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'animacoes.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../modules/ble/services/ble_service.dart';
@@ -67,7 +68,7 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
         Future.delayed(const Duration(seconds: 2), () {
           if (mounted) {
             Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => widget.nextScreen),
+              RotaEducare(builder: (_) => widget.nextScreen),
             );
           }
         });
@@ -293,7 +294,7 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
               child: TextButton(
                 onPressed: () {
                   Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (_) => widget.nextScreen),
+                    RotaEducare(builder: (_) => widget.nextScreen),
                   );
                 },
                 child: Text(

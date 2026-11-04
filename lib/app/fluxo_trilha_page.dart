@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/widgets/animacoes.dart';
 import '../figma/telas/tela_10_conhecendo.dart';
 import '../figma/telas/tela_11_reconheca_controle.dart';
 import '../figma/telas/tela_12_parabens.dart';
@@ -40,30 +41,50 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
   Widget build(BuildContext context) {
     final t = context.watch<TrilhaVogais>();
     if (t.passo > 5) {
-      // Vogal concluída: volta para o mapa (quando a tela 09 existir) ou para a tela anterior
+      // Vogal concluída: volta para o mapa
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) Navigator.of(context).maybePop();
+        if (mounted) Navigator.of(context).pop();
       });
       return const SizedBox.shrink();
     }
+    return PopScope(
+      // Botão "voltar" do Android = seta "‹" da tela
+      canPop: false,
+      onPopInvokedWithResult: (saiu, _) {
+        if (!saiu) _voltar(t);
+      },
+      child: TrocaDePasso(child: _tela(t)),
+    );
+  }
+
+  /// Seta "‹": volta 1 passo (ou fecha o Parabéns/Atenção); no passo 1 volta para o mapa.
+  void _voltar(TrilhaVogais t) {
+    if (!t.voltar()) Navigator.of(context).pop();
+  }
+
+  /// A tela do momento. A Key muda a cada passo/resposta: é ela que dispara a animação de troca.
+  Widget _tela(TrilhaVogais t) {
+    final chave = ValueKey('${t.vogal}-${t.passo}-${t.resposta}');
     // Tela de resposta por cima do passo (acerto → Parabéns; erro → Atenção)
     if (t.resposta == 'parabens') {
-      return Tela12Parabens(aoAvancar: t.avancar);
+      return Tela12Parabens(key: chave, aoAvancar: t.avancar);
     }
     if (t.resposta == 'atencao') {
-      return Tela14AtencaoIncorreta(aoAvancar: t.avancar);
+      return Tela14AtencaoIncorreta(key: chave, aoAvancar: t.avancar);
     }
 
     final controle = context.read<ControleEducare>();
-    void voltar() => Navigator.of(context).maybePop();
+    void voltar() => _voltar(t);
     return switch (t.passo) {
       1 => Tela10Conhecendo(
+        key: chave,
         vogal: t.vogal,
         aoAvancar: t.avancar,
         aoVoltar: voltar,
       ),
       // Ordem do PDF: a tela 13 é o passo 2 e a 11 é o passo 3 (no Figma estão trocadas)
       2 => Tela13Descobrir(
+        key: chave,
         numeroPasso: 2,
         selo: '2 de 5',
         vogal: t.vogal,
@@ -71,6 +92,7 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
         aoVoltar: voltar,
       ),
       3 => Tela11ReconhecaControle(
+        key: chave,
         numeroPasso: 3,
         selo: '3 de 5',
         vogal: t.vogal,
@@ -78,19 +100,21 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
         aoVoltar: voltar,
       ),
       4 => Tela15Exercitar(
+        key: chave,
         vogal: t.vogal,
         aoAvancar: t.avancar,
         aoVoltar: voltar,
       ),
       // Tocar no cartão = mesmo que apertar a vogal no controle (útil sem o controle; decisão do Figma em aberto)
       5 => Tela17Conferir(
+        key: chave,
         vogal: t.vogal,
         par: [t.vogal, TrilhaVogais.pares[t.vogal]!],
         aoAvancar: t.avancar,
         aoVoltar: voltar,
         aoTocarLetra: controle.simularAperto,
       ),
-      _ => _PassoAindaSemTela(passo: t.passo, aoAvancar: t.avancar),
+      _ => _PassoAindaSemTela(key: chave, passo: t.passo, aoAvancar: t.avancar),
     };
   }
 }
@@ -99,7 +123,7 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
 class _PassoAindaSemTela extends StatelessWidget {
   final int passo;
   final VoidCallback aoAvancar;
-  const _PassoAindaSemTela({required this.passo, required this.aoAvancar});
+  const _PassoAindaSemTela({super.key, required this.passo, required this.aoAvancar});
 
   @override
   Widget build(BuildContext context) => Scaffold(

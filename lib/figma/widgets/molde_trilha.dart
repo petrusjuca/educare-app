@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
+import '../../core/widgets/animacoes.dart';
 
 /// Peças do molde das telas da trilha (Figma 10–18 e 20–24), com as medidas do PNG.
 /// Coordenadas na moldura do Figma (402 × 874).
@@ -55,14 +56,15 @@ class CabecalhoTrilha extends StatelessWidget {
           Positioned.fill(child: CustomPaint(painter: _FundoCabecalho())),
           // "‹" desenhado (no Figma é um ícone, x 24–31, y 57–72)
           Positioned(
-            left: 18,
-            top: 50,
-            width: 22,
-            height: 30,
-            child: GestureDetector(
-              onTap: aoVoltar,
-              behavior: HitTestBehavior.opaque,
-              child: CustomPaint(painter: _Seta()),
+            // Área de toque 50 × 54 (dedo de criança); a seta desenhada continua em 18, 50 (22 × 30)
+            left: 4, top: 38, width: 50, height: 54,
+            child: Apertavel(
+              aoTocar: aoVoltar,
+              descricao: 'Voltar',
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: CustomPaint(painter: _Seta()),
+              ),
             ),
           ),
           Positioned(
@@ -309,8 +311,8 @@ class BotaoAvancar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: aoTocar,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: SizedBox(
         width: 276,
         height: 57,
@@ -349,8 +351,8 @@ class BotaoSom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: aoTocar,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: SizedBox(
         width: 111,
         height: 39,

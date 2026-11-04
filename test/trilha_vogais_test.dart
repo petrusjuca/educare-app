@@ -68,6 +68,25 @@ void main() {
     expect(controle.historico.first, contains('LED:OFF'));
   });
 
+  test('seta voltar: passo anterior; no passo 1 devolve false (sai da trilha)', () {
+    trilha.iniciarVogal('A');
+    trilha.devIrParaPasso(3);
+    expect(trilha.voltar(), isTrue);
+    expect(trilha.passo, 2);
+    expect(controle.historico.first, contains('LED:OFF')); // passo 2 não usa o controle
+    trilha.devIrParaPasso(4);
+    trilha.aperto('E'); // erro no passo 4 não abre resposta; vai para o 3 e erra lá
+    trilha.devIrParaPasso(3);
+    trilha.aperto('E');
+    expect(trilha.resposta, 'atencao');
+    expect(trilha.voltar(), isTrue); // fecha o Atenção
+    expect(trilha.resposta, isNull);
+    expect(trilha.passo, 3);
+    trilha.devIrParaPasso(1);
+    expect(trilha.voltar(), isFalse);
+    expect(trilha.passo, 1);
+  });
+
   test('simulador do modo dev chega como aperto do controle', () async {
     final recebidos = <String>[];
     final sub = controle.botoes.listen(recebidos.add);

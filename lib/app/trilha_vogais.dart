@@ -102,6 +102,29 @@ class TrilhaVogais extends ChangeNotifier {
   }
 
   // ---------- Atalhos do modo dev ----------
+  /// Primeira vogal ainda não concluída (null quando todas foram feitas).
+  String? get proximaVogal {
+    for (final v in const ['A', 'E', 'I', 'O', 'U']) {
+      if (!concluidas.contains(v)) return v;
+    }
+    return null;
+  }
+
+  /// Seta "‹" de um passo: volta 1 passo. Devolve false no passo 1 (aí quem chamou sai da trilha).
+  bool voltar() {
+    if (resposta != null) {
+      resposta = null; // fecha o Parabéns/Atenção e fica no passo
+    } else if (passo > 1 && passo <= 5) {
+      passo--;
+    } else {
+      return false;
+    }
+    acertosPasso4 = 0;
+    _acenderLeds();
+    notifyListeners();
+    return true;
+  }
+
   void devIrParaPasso(int n) {
     passo = n.clamp(1, 5);
     resposta = null;

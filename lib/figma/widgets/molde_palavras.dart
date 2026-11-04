@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
+import '../../core/widgets/animacoes.dart';
 
 /// Peças das telas da Trilha das palavras (Figma 20–23), medidas no PNG com tool/figma.
 /// Coordenadas na moldura do Figma (402 × 874).
@@ -35,11 +36,15 @@ class CabecalhoPalavras extends StatelessWidget {
         children: [
           Positioned.fill(child: CustomPaint(painter: _FundoCabecalho(ajuste))),
           Positioned(
-            left: 18, top: 50, width: 22, height: 30,
-            child: GestureDetector(
-              onTap: aoVoltar,
-              behavior: HitTestBehavior.opaque,
-              child: CustomPaint(painter: _Seta()),
+            // Área de toque 50 × 54 (dedo de criança); a seta desenhada continua em 18, 50 (22 × 30)
+            left: 4, top: 38, width: 50, height: 54,
+            child: Apertavel(
+              aoTocar: aoVoltar,
+              descricao: 'Voltar',
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: CustomPaint(painter: _Seta()),
+              ),
             ),
           ),
           Positioned(
@@ -214,8 +219,8 @@ class BotaoSomPequeno extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: aoTocar,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: Container(
         width: 74,
         height: 36,
@@ -256,8 +261,8 @@ class CartaoVogal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cor = EducareCores.vogais[vogal]!;
-    return GestureDetector(
-      onTap: aoTocar,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: SizedBox(
         width: 82.9,
         height: 81.6,

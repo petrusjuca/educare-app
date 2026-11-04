@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/widgets/animacoes.dart';
 import '../figma/telas/tela_20_palavras_controle.dart';
 import '../figma/telas/tela_21_palavra_lacunas.dart';
 import '../figma/telas/tela_24_parabens_palavras.dart';
@@ -56,22 +57,47 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
     super.dispose();
   }
 
+  /// Seta "‹"/"←" e botão voltar do Android: do jogo volta para a explicação; dela, sai da trilha.
+  void _voltar() {
+    if (_etapa == 'jogo') {
+      setState(() {
+        _etapa = 'controle';
+        _preenchidas = 0;
+      });
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    void voltar() => Navigator.of(context).maybePop();
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (saiu, _) {
+        if (!saiu) _voltar();
+      },
+      child: TrocaDePasso(child: _tela()),
+    );
+  }
+
+  Widget _tela() {
+    final chave = ValueKey('$_etapa-$_preenchidas');
     return switch (_etapa) {
       'controle' => Tela20PalavrasControle(
+        key: chave,
         aoAvancar: () => setState(() => _etapa = 'jogo'),
-        aoVoltar: voltar,
+        aoVoltar: _voltar,
       ),
+      // Mesma chave para 0, 1 e 2 letras: a palavra completa na mesma tela, sem trocar
       'jogo' => TelaPalavraLacunas(
+        key: const ValueKey('jogo'),
         palavra: palavra,
         preenchidas: _preenchidas,
-        aoVoltar: voltar,
+        aoVoltar: _voltar,
         // Tocar no card = mesmo que apertar no controle (teste sem hardware)
         aoTocarVogal: _controle.simularAperto,
       ),
-      _ => Tela24ParabensPalavras(aoAvancar: voltar),
+      _ => Tela24ParabensPalavras(key: chave, aoAvancar: () => Navigator.of(context).pop()),
     };
   }
 }

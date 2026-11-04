@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/educare_cores.dart';
+import '../../../../core/widgets/animacoes.dart';
 import '../../../../core/widgets/figma_frame.dart';
+import '../../../../figma/widgets/molde_trilha.dart';
 import '../../models/humor_model.dart';
 import '../../providers/humor_provider.dart';
 import '../widgets/barra_emocao.dart';
@@ -10,7 +12,8 @@ import '../widgets/barra_emocao.dart';
 /// Tela "Como está se sentindo hoje?" — IGUAL ao Figma (pedagogia/design/telas_figma/19_humor.png).
 /// Todas as posições são as medidas no PNG (402 de largura). É só registro: o app não analisa o humor.
 class HumorPage extends StatelessWidget {
-  /// O Figma não tem botão para seguir; por enquanto, tocar no mascote chama isto.
+  /// O Figma não tem botão para seguir. Depois que a criança marca o humor, aparece um AVANÇAR
+  /// (o mesmo das telas da trilha) e o mascote pulsa; tocar em qualquer um dos dois chama isto.
   final VoidCallback? aoContinuar;
 
   const HumorPage({super.key, this.aoContinuar});
@@ -27,6 +30,7 @@ class HumorPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final humor = context.watch<HumorProvider>();
+    final marcou = humor.registros.isNotEmpty;
 
     return FigmaFrame(
       fundo: EducareCores.fundo,
@@ -59,9 +63,12 @@ class HumorPage extends StatelessWidget {
         ),
         Positioned(
           left: 279, top: 221.5, width: 90,
-          child: GestureDetector(
-            onTap: aoContinuar,
-            child: Image.asset('assets/images/figma/humor_mascote.png', semanticLabel: 'Mascote do Educare'),
+          child: Pulsar(
+            ligado: marcou && aoContinuar != null,
+            child: Apertavel(
+              aoTocar: aoContinuar,
+              child: Image.asset('assets/images/figma/humor_mascote.png', semanticLabel: 'Mascote do Educare'),
+            ),
           ),
         ),
         // Cartão branco: 330 × 343, cantos 15, sombra 0 4 4
@@ -95,6 +102,9 @@ class HumorPage extends StatelessWidget {
             ),
           ),
         ],
+        // Fora do Figma (ver aoContinuar): só aparece depois de marcar o humor
+        if (marcou && aoContinuar != null)
+          Positioned(left: 63, top: 760, child: Entrada(de: const Offset(0, 40), child: BotaoAvancar(aoTocar: aoContinuar))),
       ],
     );
   }

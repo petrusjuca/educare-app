@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/educare_cores.dart';
+import '../../core/widgets/animacoes.dart';
 import '../../core/widgets/figma_frame.dart';
 import '../widgets/molde_palavras.dart';
 
@@ -67,10 +68,12 @@ class TelaPalavraLacunas extends StatelessWidget {
             child: CabecalhoPalavras(
                 titulo: 'Trilha das palavras', selo: selo ?? '${feitas + 1} de ${buracos.length + 1}', aoVoltar: aoVoltar)),
         // Seta "←" (recorte, x 41–62, y 123–141)
+        // (área de toque 12 px maior em volta; a seta fica no mesmo lugar)
         Positioned(
-          left: 40, top: 122 + dy, width: 24,
-          child: GestureDetector(
-              onTap: aoVoltar, child: Image.asset('assets/images/figma/t21_seta_voltar.png')),
+          left: 28, top: 110 + dy, width: 48,
+          child: Apertavel(
+              aoTocar: aoVoltar, folga: 12, descricao: 'Voltar',
+              child: Image.asset('assets/images/figma/t21_seta_voltar.png')),
         ),
         Positioned(left: 84, top: 124 + dy, child: BarraProgressoPalavras(preenchido: cheio, listra: listra)),
         Positioned(left: 0, top: 200,

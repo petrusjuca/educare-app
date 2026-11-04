@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../core/theme/educare_cores.dart';
+import '../core/widgets/animacoes.dart';
 import '../core/widgets/ble_connection_splash.dart';
 import '../core/widgets/main_navigation.dart';
 import '../figma/catalogo_telas_page.dart';
@@ -104,6 +107,8 @@ class Rotas {
         ),
         mapa => (c) => Tela09TrilhaVogais(
           aoVoltar: () => Navigator.of(c).maybePop(),
+          aoAbrirMenu: () => abrirMenuTrilhas(c),
+          letraAtual: c.watch<TrilhaVogais>().proximaVogal,
           aoTocarLetra: (v) {
             c.read<TrilhaVogais>().iniciarVogal(v);
             Navigator.of(c).pushNamed(trilha);
@@ -126,17 +131,82 @@ class Rotas {
           aoVoltarParaAluno: () => Navigator.of(c).maybePop(),
           aoIniciarTrilha: () => Navigator.of(c).pushNamed(iniciarTrilha),
         ),
-        // INICIAR TRILHA: conectar o controle (tela que o Figma ainda não tem) → humor → trilha
+        // INICIAR TRILHA: conectar o controle (tela que o Figma ainda não tem) → humor → mapa das trilhas.
+        // O Builder dá ao humor o contexto da tela NOVA: o `c` daqui é da tela de conexão, que é
+        // substituída (pushReplacement) e deixa de existir — usar `c` depois disso não navega.
         iniciarTrilha => (c) => BleConnectionSplash(
-          nextScreen: HumorPage(
-            aoContinuar: () => Navigator.of(c).pushNamed(trilha),
+          nextScreen: Builder(
+            builder: (h) => HumorPage(aoContinuar: () => Navigator.of(h).pushNamed(mapa)),
           ),
         ),
         _ => null,
       };
     }
     if (tela == null) return null;
-    return MaterialPageRoute(builder: tela, settings: s);
+    return RotaEducare(builder: tela, settings: s);
+  }
+}
+
+/// Menu "≡" do mapa: escolher a trilha (o Figma tem o botão, mas não desenhou o menu).
+void abrirMenuTrilhas(BuildContext c) {
+  showModalBottomSheet<void>(
+    context: c,
+    backgroundColor: EducareCores.fundo,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (m) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Trilhas', style: GoogleFonts.nunito(fontSize: 24, fontWeight: FontWeight.w900, color: EducareCores.azulPrimario)),
+            const SizedBox(height: 12),
+            _ItemTrilha(titulo: 'Trilha das vogais', detalhe: 'A, E, I, O, U', cor: const Color(0xFFF5A623),
+                aoTocar: () => Navigator.of(m).pop()),
+            const SizedBox(height: 10),
+            _ItemTrilha(titulo: 'Trilha das palavras', detalhe: 'Complete a palavra', cor: const Color(0xFF4CAF7A),
+                aoTocar: () {
+                  Navigator.of(m).pop();
+                  Navigator.of(c).pushNamed(Rotas.palavras);
+                }),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ItemTrilha extends StatelessWidget {
+  final String titulo, detalhe;
+  final Color cor;
+  final VoidCallback aoTocar;
+  const _ItemTrilha({required this.titulo, required this.detalhe, required this.cor, required this.aoTocar});
+
+  @override
+  Widget build(BuildContext context) {
+    return Apertavel(
+      aoTocar: aoTocar,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: EducareCores.branco,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 2.6, offset: Offset(0, 4))],
+        ),
+        child: Row(children: [
+          Container(width: 44, height: 44, decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(12))),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titulo, style: GoogleFonts.nunito(fontSize: 19, fontWeight: FontWeight.w900, color: EducareCores.azulEscuro)),
+              Text(detalhe, style: GoogleFonts.nunito(fontSize: 15, fontWeight: FontWeight.w700, color: EducareCores.azulPrimario)),
+            ]),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: EducareCores.azulPrimario, size: 30),
+        ]),
+      ),
+    );
   }
 }
 
