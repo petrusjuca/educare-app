@@ -44,7 +44,7 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
       if (mounted) {
         setState(() {
           _scanResults = results;
-          if (!_statusMessage.startsWith('Falha') &&
+          if (!_statusMessage.startsWith('Falha') && !_statusMessage.startsWith('Não conectou') &&
               !_statusMessage.startsWith('Erro')) {
             _statusMessage = results.isEmpty
                 ? 'Procurando o controle EDUCARE...'
@@ -112,7 +112,11 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
             _isConnecting = false;
             final motivo = _bleService.ultimoErro ?? '';
             _statusMessage =
-                'Falha ao conectar. Toque de novo no EDUCARE.'
+                // Depois de 3 tentativas, o Bluetooth do tablet costuma estar travado (erro 133/147):
+                // só desligar e ligar (ou reiniciar o tablet) libera. O app não pode fazer isso sozinho.
+                'Não conectou. Desligue e ligue o Bluetooth do tablet,\n'
+                'aperte o botão EN da placa e toque de novo no EDUCARE.\n'
+                'Se continuar, reinicie o tablet.'
                 '${motivo.isEmpty ? '' : '\n(${motivo.length > 90 ? motivo.substring(0, 90) : motivo})'}';
           });
         }
