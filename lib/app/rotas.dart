@@ -27,6 +27,7 @@ import '../figma/telas/tela_14_atencao_incorreta.dart';
 import '../figma/telas/tela_15_exercitar.dart';
 import '../figma/telas/tela_17_conferir.dart';
 import '../modules/humor/presenter/pages/humor_page.dart';
+import 'configuracoes_page.dart';
 import 'fluxo_palavras_page.dart';
 import 'fluxo_trilha_page.dart';
 import 'trilha_vogais.dart';
@@ -51,6 +52,7 @@ class Rotas {
   static const aluno = '/aluno';
   static const relatorio = '/relatorio';
   static const iniciarTrilha = '/iniciar-trilha';
+  static const configuracoes = '/configuracoes';
 
   /// Cada tela do Figma, sozinha (modo dev e atalho ?tela=NN na web).
   static final Map<String, WidgetBuilder> telasFigma = {
@@ -99,6 +101,7 @@ class Rotas {
           aoVerTurma: (_) => Navigator.of(c).pushNamed(turma),
         ),
         catalogo => (c) => const CatalogoTelasPage(),
+        configuracoes => (c) => const ConfiguracoesPage(),
         appAntigo => (c) => const MainNavigation(),
         conectar => (c) => const BleConnectionSplash(
           nextScreen: _VoltaParaTras(),
@@ -111,6 +114,7 @@ class Rotas {
           aoAbrirMenu: () => abrirMenuTrilhas(c),
           letraAtual: c.watch<TrilhaVogais>().proximaVogal,
           aoTocarVogalTopo: AudioService().playVowel,
+          aoTocarConfiguracoes: () => Navigator.of(c).pushNamed(configuracoes),
           aoTocarLetra: (v) {
             c.read<TrilhaVogais>().iniciarVogal(v);
             Navigator.of(c).pushNamed(trilha);

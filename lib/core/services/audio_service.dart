@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Toca as gravações da equipe (assets/audio/): vogais, sílabas e palavras.
 ///
@@ -19,8 +20,45 @@ class AudioService {
     ..setPlayerMode(PlayerMode.lowLatency).catchError((_) {})
     ..setVolume(0.5).catchError((_) {});
 
-  /// Liga/desliga os sons de interface (a voz das vogais continua).
-  bool efeitosLigados = true;
+  /// Chaves de som (tela Configurações e painel 🐞). Ficam salvas no aparelho.
+  /// narracao = falas das telas ("Conhecendo a vogal…", "Avançar!");
+  /// vozConteudo = som das vogais, sílabas e palavras; efeitos = toque, acerto, erro, Parabéns.
+  final narracao = ValueNotifier<bool>(true);
+  final vozConteudo = ValueNotifier<bool>(true);
+  final efeitos = ValueNotifier<bool>(true);
+
+  List<ValueNotifier<bool>> get _chaves => [narracao, vozConteudo, efeitos];
+  static const _nomes = ['som_narracao', 'som_voz_conteudo', 'som_efeitos'];
+
+  /// Lê as escolhas salvas (chamado no main) e passa a salvar cada mudança.
+  Future<void> carregar() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (var i = 0; i < _chaves.length; i++) {
+        _chaves[i].value = prefs.getBool(_nomes[i]) ?? true;
+        final nome = _nomes[i], chave = _chaves[i];
+        chave.addListener(() {
+          prefs.setBool(nome, chave.value);
+          if (!chave.value) parar();
+        });
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('Preferências de som não carregaram: $e');
+    }
+  }
+
+  /// Tudo mudo / tudo ligado.
+  void silenciarTudo(bool mudo) {
+    for (final c in _chaves) {
+      c.value = !mudo;
+    }
+  }
+
+  bool get tudoMudo => _chaves.every((c) => !c.value);
+
+  /// Este arquivo pode tocar com as chaves atuais?
+  bool _pode(String arquivo) =>
+      arquivo.startsWith('falas/') ? narracao.value : vozConteudo.value;
 
   /// Cada fala nova ganha um número; uma sequência para quando aparece outra mais nova.
   int _geracao = 0;
@@ -42,6 +80,7 @@ class AudioService {
       }
       for (final a in arquivos) {
         if (minha != _geracao) return; // outra fala começou
+        if (!_pode(a)) continue;
         _falando = true;
         final fim = _voz.onPlayerComplete.first;
         await _voz.play(AssetSource('audio/$a.mp3'));
@@ -66,7 +105,7 @@ class AudioService {
   /// Som de interface (assets/audio/efeitos, gerados por tool/gerar_efeitos.py):
   /// 'toque', 'acerto', 'erro', 'parabens'.
   Future<void> efeito(String nome) async {
-    if (!efeitosLigados) return;
+    if (!efeitos.value) return;
     try {
       await _efeito.stop();
       await _efeito.play(AssetSource('audio/efeitos/$nome.wav'));

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/widgets/controles_som.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/educare_cores.dart';
@@ -181,6 +182,9 @@ class PainelDev extends StatelessWidget {
           const SizedBox(height: 20),
 
           // ---------- Trilha ----------
+          Text('Som', style: titulo),
+          const ControlesDeSom(),
+          const Divider(height: 24),
           Text('Trilha das Vogais', style: titulo),
           Text(
             'Vogal ${trilha.vogal} · passo ${trilha.passo > 5 ? 'concluída' : trilha.passo} · '

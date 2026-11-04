@@ -17,7 +17,7 @@ import 'app/dev/painel_dev.dart';
 import 'app/rotas.dart';
 import 'app/trilha_vogais.dart';
 
-void main() {
+Future<void> main() async {
   debugPrint('Starting application...');
   // Fontes vêm de assets/fonts/ (dentro do app): o tablet da escola pode estar sem internet.
   GoogleFonts.config.allowRuntimeFetching = false;
@@ -27,6 +27,8 @@ void main() {
       yield LicenseEntryWithLineBreaks([f], await rootBundle.loadString('assets/fonts/OFL-$f.txt'));
     }
   });
+  WidgetsFlutterBinding.ensureInitialized();
+  await AudioService().carregar(); // liga/desliga sons como ficou da última vez
   runApp(const MainApp());
 }
 
