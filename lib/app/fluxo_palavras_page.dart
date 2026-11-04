@@ -30,7 +30,8 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
   void initState() {
     super.initState();
     _controle = context.read<ControleEducare>();
-    _controle.enviar('LED:OFF');
+    // Depois do 1º quadro: enviar avisa outras telas (histórico), e isso não pode acontecer no meio da montagem
+    WidgetsBinding.instance.addPostFrameCallback((_) => _controle.enviar('LED:OFF'));
     _sub = _controle.botoes.listen(_aperto);
   }
 

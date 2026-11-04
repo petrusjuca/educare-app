@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:educare_app/app/controle_educare.dart';
+import 'package:educare_app/app/fluxo_palavras_page.dart';
 import 'package:educare_app/app/rotas.dart';
 import 'package:educare_app/app/trilha_vogais.dart';
 import 'package:educare_app/figma/telas/tela_09_trilha_vogais.dart';
@@ -55,5 +56,28 @@ void main() {
     await quadros(tester);
     expect(find.byType(Tela10Conhecendo), findsNothing);
     expect(find.byType(Tela09TrilhaVogais), findsOneWidget);
+  });
+
+  testWidgets('menu ≡ do mapa abre a Trilha das palavras', (tester) async {
+    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final controle = ControleEducare();
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: controle),
+        ChangeNotifierProvider(create: (_) => TrilhaVogais(controle)),
+      ],
+      child: MaterialApp(
+        onGenerateRoute: Rotas.gerar,
+        onGenerateInitialRoutes: (_) => [Rotas.gerar(const RouteSettings(name: Rotas.mapa))!],
+      ),
+    ));
+    await quadros(tester);
+    tester.widget<Tela09TrilhaVogais>(find.byType(Tela09TrilhaVogais)).aoAbrirMenu!();
+    await quadros(tester);
+    await tester.tap(find.text('Trilha das palavras'));
+    await quadros(tester);
+    expect(find.byType(FluxoPalavrasPage), findsOneWidget);
   });
 }
