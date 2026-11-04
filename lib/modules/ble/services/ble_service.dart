@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'dart:async' show Timer;
 
 // Initialize FlutterBluePlus with license
 void initFlutterBluePlus() {
@@ -63,32 +62,45 @@ class BleService {
 
   // Getters
   bool get isConnected => _connectedDevice != null;
+
+  /// Motivo da última falha de conexão (mostrado na tela de conectar).
+  String? ultimoErro;
+  StreamSubscription<List<ScanResult>>? _scanResultsSub;
   BluetoothDevice? get connectedDevice => _connectedDevice;
 
   // Start scanning for BLE devices
   Future<void> startScan() async {
-    // Check bluetooth state
+    // Bluetooth desligado: avisa a tela (antes saía em silêncio e a tela ficava "Procurando..." para sempre)
     var state = await FlutterBluePlus.adapterState.first;
     if (state != BluetoothAdapterState.on) {
-      debugPrint("Bluetooth OFF");
-      return;
+      throw Exception('Bluetooth desligado. Ligue o Bluetooth e a Localização do aparelho.');
     }
 
-    // Stop previous scan
     await FlutterBluePlus.stopScan();
 
-    // Attach listener only once
-    FlutterBluePlus.onScanResults.listen((results) {
-      _scanResultsController.add(results);
+    // Um ouvinte só (antes cada busca somava mais um)
+    await _scanResultsSub?.cancel();
+    _scanResultsSub = FlutterBluePlus.onScanResults.listen((results) {
+      final ordenados = [...results]
+        ..sort((a, b) => (ehEducare(b) ? 1 : 0) - (ehEducare(a) ? 1 : 0));
+      _scanResultsController.add(ordenados);
     });
 
-    // Start scan
-    await FlutterBluePlus.startScan(
-      androidUsesFineLocation: true,
-      timeout: const Duration(seconds: 30),
-    );
+    // Sem tempo limite: procura até conectar ou sair da tela (o controle pode ser ligado depois)
+    await FlutterBluePlus.startScan(androidUsesFineLocation: true);
   }
 
+  /// Nome que o controle está anunciando agora (o firmware manda na resposta de busca).
+  /// O platformName é o nome que o Android guardou e pode demorar horas para aparecer.
+  static String nomeDe(ScanResult r) {
+    final anunciado = r.advertisementData.advName;
+    return anunciado.isNotEmpty ? anunciado : r.device.platformName;
+  }
+
+  /// É um controle Educare? Pelo nome OU pelo serviço Nordic UART, que vai no anúncio principal.
+  static bool ehEducare(ScanResult r) =>
+      nomeDe(r).toUpperCase().contains(TARGET_DEVICE_NAME) ||
+      r.advertisementData.serviceUuids.contains(Guid(SERVICE_UUID));
 
   // Stop scanning for BLE devices
   Future<void> stopScan() async {
@@ -98,7 +110,30 @@ class BleService {
   // Connect to a specific device
   Future<bool> connectToDevice(BluetoothDevice device) async {
     try {
-      await device.connect(autoConnect: false, license: License.free);
+      // No Android, conectar com a busca ligada costuma falhar (erro 133): para a busca antes
+      await FlutterBluePlus.stopScan();
+      await Future.delayed(const Duration(milliseconds: 400));
+      Object? erro;
+      for (var tentativa = 1; tentativa <= 3; tentativa++) {
+        try {
+          await device.connect(
+            license: License.free,
+            autoConnect: false,
+            timeout: const Duration(seconds: 15),
+          );
+          erro = null;
+          break;
+        } catch (e) {
+          erro = e;
+          debugPrint('Tentativa $tentativa de conectar falhou: $e');
+          try {
+            await device.disconnect();
+          } catch (_) {}
+          await Future.delayed(const Duration(milliseconds: 800));
+        }
+      }
+      if (erro != null) throw erro;
+      ultimoErro = null;
       _connectedDevice = device;
 
       // Listen for connection state changes
@@ -121,6 +156,7 @@ class BleService {
       return true;
     } catch (e) {
       debugPrint('Error connecting to device: $e');
+      ultimoErro = e.toString();
       _cleanupConnection();
       return false;
     }

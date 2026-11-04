@@ -92,7 +92,7 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
     if (mounted) {
       setState(() {
         _isConnecting = true;
-        _statusMessage = 'Conectando a ${result.device.platformName}...';
+        _statusMessage = 'Conectando a ${BleService.nomeDe(result)}...';
       });
     }
 
@@ -103,9 +103,12 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
         if (mounted) {
           setState(() {
             _isConnecting = false;
-            _statusMessage = 'Falha ao conectar. Tente novamente.';
+            final motivo = _bleService.ultimoErro ?? '';
+            _statusMessage = 'Falha ao conectar. Toque de novo no EDUCARE.'
+                '${motivo.isEmpty ? '' : '\n(${motivo.length > 90 ? motivo.substring(0, 90) : motivo})'}';
           });
         }
+        _startScan(); // a busca foi parada para conectar: volta a procurar
       }
       // Se sucesso, o listener já navega automaticamente
     } catch (e) {
@@ -113,7 +116,8 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
       if (mounted) {
         setState(() {
           _isConnecting = false;
-          _statusMessage = 'Erro: ${e.toString().substring(0, 50)}...';
+          final msg = e.toString();
+          _statusMessage = 'Erro: ${msg.length > 90 ? msg.substring(0, 90) : msg}';
         });
       }
     }
@@ -199,12 +203,10 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
                       itemCount: _scanResults.length,
                       itemBuilder: (context, index) {
                         final result = _scanResults[index];
-                        final deviceName = result.device.platformName.isEmpty
-                            ? 'Dispositivo desconhecido'
-                            : result.device.platformName;
-                        final isEducare = deviceName.contains('EDUCARE') || 
-                                          deviceName.contains('ESP32_NimBLE') ||
-                                          deviceName.contains('DLJ3');
+                        // Nome anunciado agora (não o que o Android guardou) e EDUCARE reconhecido pelo serviço
+                        final nome = BleService.nomeDe(result);
+                        final isEducare = BleService.ehEducare(result);
+                        final deviceName = nome.isNotEmpty ? nome : (isEducare ? 'EDUCARE' : 'Dispositivo desconhecido');
                         final signalStrength = result.rssi;
 
                         return Container(
