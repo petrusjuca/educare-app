@@ -107,7 +107,16 @@ class BleService {
     });
 
     // Sem tempo limite: procura até conectar ou sair da tela (o controle pode ser ligado depois)
-    if (!jaProcurando) await FlutterBluePlus.startScan(androidUsesFineLocation: true);
+    // removeIfGone: tira da lista quem parou de anunciar há 5 s (antes ficava um EDUCARE "fantasma":
+    // visto uma vez, depois conectado a outro aparelho ou reiniciando, e o toque nele não conectava)
+    if (!jaProcurando) {
+      await FlutterBluePlus.startScan(
+        androidUsesFineLocation: true,
+        continuousUpdates: true,
+        continuousDivisor: 4, // sinal atualizado sem inundar a tela
+        removeIfGone: const Duration(seconds: 5),
+      );
+    }
   }
 
   /// Nome que o controle está anunciando agora (o firmware manda na resposta de busca).
