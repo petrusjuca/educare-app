@@ -21,6 +21,9 @@ class Tela09TrilhaVogais extends StatelessWidget {
   final VoidCallback? aoTocarAtividades;
   final VoidCallback? aoTocarConfiguracoes;
 
+  /// Toque numa pecinha colorida do topo ('A'…'U') ou no título "VOGAIS" ('AEIOU').
+  final ValueChanged<String>? aoTocarVogalTopo;
+
   /// Letra que a criança deve fazer agora: o cartão dela pulsa devagar ("me toque!").
   final String? letraAtual;
 
@@ -33,6 +36,7 @@ class Tela09TrilhaVogais extends StatelessWidget {
     this.aoTocarAtividades,
     this.aoTocarConfiguracoes,
     this.letraAtual,
+    this.aoTocarVogalTopo,
   });
 
   static const double _altura = 1498;
@@ -105,6 +109,14 @@ class Tela09TrilhaVogais extends StatelessWidget {
                 style: GoogleFonts.nunito(fontSize: 17, fontWeight: FontWeight.w900, color: EducareCores.branco)),
           ),
         ),
+      ],
+      // Áreas de toque (invisíveis) das pecinhas e do título: falam a vogal / as 5 vogais
+      if (aoTocarVogalTopo != null) ...[
+        Positioned(left: 28, top: 76, width: 170, height: 50,
+            child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => aoTocarVogalTopo!('AEIOU'))),
+        for (final p in _pecas)
+          Positioned(left: p.cx - 22, top: p.cy - 22, width: 44, height: 44,
+              child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => aoTocarVogalTopo!(p.letra))),
       ],
       // --- Caminho (recorte com fundo transparente; fica por baixo dos cartões) ---
       Positioned(left: 117, top: 278, width: 190,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/educare_cores.dart';
+import '../core/services/audio_service.dart';
 import '../core/widgets/animacoes.dart';
 import '../core/widgets/ble_connection_splash.dart';
 import '../core/widgets/main_navigation.dart';
@@ -109,6 +110,7 @@ class Rotas {
           aoVoltar: () => Navigator.of(c).maybePop(),
           aoAbrirMenu: () => abrirMenuTrilhas(c),
           letraAtual: c.watch<TrilhaVogais>().proximaVogal,
+          aoTocarVogalTopo: AudioService().playVowel,
           aoTocarLetra: (v) {
             c.read<TrilhaVogais>().iniciarVogal(v);
             Navigator.of(c).pushNamed(trilha);

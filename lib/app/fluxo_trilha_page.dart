@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/services/audio_service.dart';
 import '../core/widgets/animacoes.dart';
 import '../figma/telas/tela_10_conhecendo.dart';
 import '../figma/telas/tela_11_reconheca_controle.dart';
@@ -29,11 +30,18 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
     super.initState();
     final trilha = context.read<TrilhaVogais>();
     _sub = context.read<ControleEducare>().botoes.listen(trilha.aperto);
+    // Passo 1 é "Observe a letra e escute seu som": a vogal toca sozinha ao abrir
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && trilha.passo == 1) _voz.playVowel(trilha.vogal);
+    });
   }
+
+  final _voz = AudioService();
 
   @override
   void dispose() {
     _sub?.cancel();
+    _voz.parar();
     super.dispose();
   }
 
@@ -75,12 +83,14 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
 
     final controle = context.read<ControleEducare>();
     void voltar() => _voltar(t);
+    void som() => _voz.playVowel(t.vogal);
     return switch (t.passo) {
       1 => Tela10Conhecendo(
         key: chave,
         vogal: t.vogal,
         aoAvancar: t.avancar,
         aoVoltar: voltar,
+        aoTocarSom: som,
       ),
       // Ordem do PDF: a tela 13 é o passo 2 e a 11 é o passo 3 (no Figma estão trocadas)
       2 => Tela13Descobrir(
@@ -90,6 +100,8 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
         vogal: t.vogal,
         aoAvancar: t.avancar,
         aoVoltar: voltar,
+        // Ainda não há gravação de "abelha"/"avião": o cartão toca o som da vogal
+        aoTocarPalavra: (_) => som(),
       ),
       3 => Tela11ReconhecaControle(
         key: chave,
@@ -98,12 +110,14 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
         vogal: t.vogal,
         aoAvancar: t.avancar,
         aoVoltar: voltar,
+        aoTocarSom: som,
       ),
       4 => Tela15Exercitar(
         key: chave,
         vogal: t.vogal,
         aoAvancar: t.avancar,
         aoVoltar: voltar,
+        aoTocarSom: som,
       ),
       // Tocar no cartão = mesmo que apertar a vogal no controle (útil sem o controle; decisão do Figma em aberto)
       5 => Tela17Conferir(

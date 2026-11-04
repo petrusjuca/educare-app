@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/services/audio_service.dart';
 import '../core/widgets/animacoes.dart';
 import '../figma/telas/tela_20_palavras_controle.dart';
 import '../figma/telas/tela_21_palavra_lacunas.dart';
@@ -25,6 +26,10 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
   int _preenchidas = 0;
   StreamSubscription<String>? _sub;
   late final ControleEducare _controle;
+  final _voz = AudioService();
+
+  /// Sílaba que fica completa quando a lacuna [i] é preenchida (SAPO: SA, PO).
+  static String _silaba(int i) => palavra.substring(i * 2, i * 2 + 2);
 
   @override
   void initState() {
@@ -41,9 +46,14 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
     final esperada = palavra[lacunas[_preenchidas]];
     if (botao == esperada) {
       _controle.enviar('ACERTOU');
+      _voz.playSyllable(_silaba(_preenchidas)); // completou SA… e depois PO
       setState(() => _preenchidas++);
       if (_preenchidas == lacunas.length) {
-        Timer(const Duration(milliseconds: 1200), () {
+        // Depois da sílaba, a palavra inteira; depois o Parabéns
+        Timer(const Duration(milliseconds: 900), () {
+          if (mounted) _voz.playWord(palavra);
+        });
+        Timer(const Duration(milliseconds: 2400), () {
           if (mounted) setState(() => _etapa = 'parabens');
         });
       }
@@ -55,6 +65,7 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
   @override
   void dispose() {
     _sub?.cancel();
+    _voz.parar();
     super.dispose();
   }
 
@@ -88,6 +99,7 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
         key: chave,
         aoAvancar: () => setState(() => _etapa = 'jogo'),
         aoVoltar: _voltar,
+        aoTocarSom: () => _voz.playVowel('A'), // a tela mostra "Som A"
       ),
       // Mesma chave para 0, 1 e 2 letras: a palavra completa na mesma tela, sem trocar
       'jogo' => TelaPalavraLacunas(
@@ -95,6 +107,7 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
         palavra: palavra,
         preenchidas: _preenchidas,
         aoVoltar: _voltar,
+        aoTocarSom: () => _voz.playWord(palavra),
         // Tocar no card = mesmo que apertar no controle (teste sem hardware)
         aoTocarVogal: _controle.simularAperto,
       ),

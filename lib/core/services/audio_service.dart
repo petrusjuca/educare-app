@@ -1,55 +1,42 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
-/// Serviço de áudio para tocar sons de vogais e sílabas
+/// Toca as gravações da equipe (assets/audio/): vogais, sílabas e palavras.
+///
+/// Arquivos com o nome em MAIÚSCULAS: vogais/A.mp3 … U.mp3, vogais/AEIOU.mp3,
+/// silabas/SA.mp3, PO.mp3, palavras/SAPO.mp3. Falta um arquivo? Não toca nada (sem erro na tela).
+/// Uma voz nova corta a anterior: a criança pode apertar várias vezes seguidas.
 class AudioService {
   static final AudioService _instance = AudioService._internal();
   factory AudioService() => _instance;
   AudioService._internal();
 
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  final AudioPlayer _voz = AudioPlayer();
 
-  /// Toca o som da vogal especificada
-  Future<void> playVowel(String vogal) async {
+  /// O audioplayers já procura dentro de "assets/": o caminho aqui começa em "audio/".
+  Future<void> _tocar(String pasta, String nome) async {
+    final arquivo = 'audio/$pasta/${nome.toUpperCase()}.mp3';
     try {
-      final assetPath = 'assets/audio/vogais/$vogal.mp3';
-      await _audioPlayer.play(AssetSource(assetPath));
+      await _voz.stop();
+      await _voz.play(AssetSource(arquivo));
     } catch (e) {
-      if (kDebugMode) {
-        print('Erro ao tocar vogal $vogal: $e');
-      }
-      // Fail gracefully
+      if (kDebugMode) debugPrint('Áudio não tocou ($arquivo): $e');
     }
   }
 
-  /// Toca o som da sílaba especificada
-  Future<void> playSyllable(String silaba) async {
-    try {
-      final assetPath = 'assets/audio/silabas/$silaba.mp3';
-      await _audioPlayer.play(AssetSource(assetPath));
-    } catch (e) {
-      if (kDebugMode) {
-        print('Erro ao tocar sílaba $silaba: $e');
-      }
-      // Fail gracefully
-    }
-  }
+  /// Som da vogal (A, E, I, O, U) ou "AEIOU" (as 5 seguidas).
+  Future<void> playVowel(String vogal) => _tocar('vogais', vogal);
 
-  /// Toca o som da palavra completa especificada
-  Future<void> playWord(String palavra) async {
-    try {
-      final assetPath = 'assets/audio/palavras/$palavra.mp3';
-      await _audioPlayer.play(AssetSource(assetPath));
-    } catch (e) {
-      if (kDebugMode) {
-        print('Erro ao tocar palavra $palavra: $e');
-      }
-      // Fail gracefully
-    }
-  }
+  /// Som da sílaba (ex.: SA, PO).
+  Future<void> playSyllable(String silaba) => _tocar('silabas', silaba);
 
-  /// Libera recursos
+  /// Palavra inteira (ex.: SAPO).
+  Future<void> playWord(String palavra) => _tocar('palavras', palavra);
+
+  /// Para a voz (ao sair de uma tela).
+  Future<void> parar() => _voz.stop();
+
   void dispose() {
-    _audioPlayer.dispose();
+    _voz.dispose();
   }
 }
