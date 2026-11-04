@@ -37,7 +37,7 @@ class HumorPage extends StatelessWidget {
           child: Container(
             decoration: const BoxDecoration(
               color: EducareCores.azulClaro,
-              boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 4, offset: Offset(0, 4))],
+              boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 2.6, offset: Offset(0, 4))],
             ),
             alignment: Alignment.topCenter,
             child: Container(height: 169, color: EducareCores.azulPrimario),
@@ -71,7 +71,7 @@ class HumorPage extends StatelessWidget {
             decoration: BoxDecoration(
               color: EducareCores.branco,
               borderRadius: BorderRadius.circular(15),
-              boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 4, offset: Offset(0, 4))],
+              boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 2.6, offset: Offset(0, 4))],
             ),
           ),
         ),
