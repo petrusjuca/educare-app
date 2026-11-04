@@ -13,6 +13,14 @@ class AudioService {
 
   final AudioPlayer _voz = AudioPlayer();
 
+  /// Sons de interface num tocador separado (não cortam a voz), modo de baixo atraso.
+  late final AudioPlayer _efeito = AudioPlayer()
+    ..setPlayerMode(PlayerMode.lowLatency).catchError((_) {})
+    ..setVolume(0.5).catchError((_) {});
+
+  /// Liga/desliga os sons de interface (a voz das vogais continua).
+  bool efeitosLigados = true;
+
   /// O audioplayers já procura dentro de "assets/": o caminho aqui começa em "audio/".
   Future<void> _tocar(String pasta, String nome) async {
     final arquivo = 'audio/$pasta/${nome.toUpperCase()}.mp3';
@@ -33,10 +41,23 @@ class AudioService {
   /// Palavra inteira (ex.: SAPO).
   Future<void> playWord(String palavra) => _tocar('palavras', palavra);
 
+  /// Som de interface (assets/audio/efeitos, gerados por tool/gerar_efeitos.py):
+  /// 'toque', 'acerto', 'erro', 'parabens'.
+  Future<void> efeito(String nome) async {
+    if (!efeitosLigados) return;
+    try {
+      await _efeito.stop();
+      await _efeito.play(AssetSource('audio/efeitos/$nome.wav'));
+    } catch (e) {
+      if (kDebugMode) debugPrint('Efeito não tocou ($nome): $e');
+    }
+  }
+
   /// Para a voz (ao sair de uma tela).
   Future<void> parar() => _voz.stop();
 
   void dispose() {
     _voz.dispose();
+    _efeito.dispose();
   }
 }

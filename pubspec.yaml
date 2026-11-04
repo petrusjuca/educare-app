@@ -30,6 +30,7 @@ flutter:
     - assets/audio/vogais/
     - assets/audio/silabas/
     - assets/audio/palavras/
+    - assets/audio/efeitos/
 
   # fonts:
   #   - family: CustomFont

@@ -111,6 +111,7 @@ class TelaResposta extends StatelessWidget {
         Positioned(left: 67, top: 701,
             child: Entrada(atraso: const Duration(milliseconds: 450), child: BotaoAvancar(aoTocar: aoAvancar))),
         if (comemorar) const Positioned.fill(child: Confetes()),
+        Positioned(left: 0, top: 0, child: SomAoAbrir(comemorar ? 'parabens' : 'erro')),
       ],
     );
   }

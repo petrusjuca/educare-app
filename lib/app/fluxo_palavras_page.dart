@@ -59,6 +59,7 @@ class _FluxoPalavrasPageState extends State<FluxoPalavrasPage> {
       }
     } else {
       _controle.enviar('ERROU');
+      _voz.efeito('erro');
     }
   }
 

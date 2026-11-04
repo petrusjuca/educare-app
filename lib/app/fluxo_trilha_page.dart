@@ -29,7 +29,15 @@ class _FluxoTrilhaPageState extends State<FluxoTrilhaPage> {
   void initState() {
     super.initState();
     final trilha = context.read<TrilhaVogais>();
-    _sub = context.read<ControleEducare>().botoes.listen(trilha.aperto);
+    _sub = context.read<ControleEducare>().botoes.listen((botao) {
+      // Passo 4 conta acertos sem trocar de tela: o som mostra se acertou ou errou
+      final noPasso4 = trilha.passo == 4 && trilha.resposta == null;
+      final antes = trilha.acertosPasso4;
+      trilha.aperto(botao);
+      if (noPasso4 && trilha.resposta == null && 'AEIOU'.contains(botao) && botao.length == 1) {
+        _voz.efeito(trilha.acertosPasso4 > antes ? 'acerto' : 'erro');
+      }
+    });
     // Passo 1 é "Observe a letra e escute seu som": a vogal toca sozinha ao abrir
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && trilha.passo == 1) _voz.playVowel(trilha.vogal);

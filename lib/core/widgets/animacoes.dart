@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../services/audio_service.dart';
 
 /// Animações do app (peças reaproveitáveis).
 /// Regra: toda animação TERMINA no desenho do Figma (posição, tamanho e cor finais = Figma).
@@ -50,6 +51,7 @@ class _ApertavelState extends State<Apertavel> {
             ? null
             : () {
                 HapticFeedback.lightImpact();
+                AudioService().efeito('toque');
                 widget.aoTocar!();
               },
         child: widget.folga == 0
@@ -332,6 +334,29 @@ class _PintaConfetes extends CustomPainter {
 
   @override
   bool shouldRepaint(_PintaConfetes old) => old.t != t;
+}
+
+/// Toca um som de interface quando aparece na tela (ex.: 'parabens' na tela de Parabéns).
+class SomAoAbrir extends StatefulWidget {
+  final String efeito;
+  final Duration atraso;
+  const SomAoAbrir(this.efeito, {super.key, this.atraso = const Duration(milliseconds: 150)});
+
+  @override
+  State<SomAoAbrir> createState() => _SomAoAbrirState();
+}
+
+class _SomAoAbrirState extends State<SomAoAbrir> {
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(widget.atraso, () {
+      if (mounted) AudioService().efeito(widget.efeito);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// Transição entre telas: a nova sobe um pouco e aparece; a antiga fica parada por baixo.
