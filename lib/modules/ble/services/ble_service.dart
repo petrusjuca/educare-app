@@ -94,7 +94,9 @@ class BleService {
       );
     }
 
-    await FlutterBluePlus.stopScan();
+    // Já está procurando: não reinicia. O Android bloqueia EM SILÊNCIO quem inicia mais de
+    // 5 buscas em 30 s (a busca "roda" mas não acha nada) — era a demora para o EDUCARE aparecer.
+    final jaProcurando = FlutterBluePlus.isScanningNow;
 
     // Um ouvinte só (antes cada busca somava mais um)
     await _scanResultsSub?.cancel();
@@ -105,7 +107,7 @@ class BleService {
     });
 
     // Sem tempo limite: procura até conectar ou sair da tela (o controle pode ser ligado depois)
-    await FlutterBluePlus.startScan(androidUsesFineLocation: true);
+    if (!jaProcurando) await FlutterBluePlus.startScan(androidUsesFineLocation: true);
   }
 
   /// Nome que o controle está anunciando agora (o firmware manda na resposta de busca).
