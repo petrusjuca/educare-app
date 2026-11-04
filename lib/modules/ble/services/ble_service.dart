@@ -130,20 +130,31 @@ class BleService {
     try {
       // No Android, conectar com a busca ligada costuma falhar (erro 133): para a busca antes
       await FlutterBluePlus.stopScan();
-      await Future.delayed(const Duration(milliseconds: 400));
+      // Samsung e outros: esperar o rádio sair da busca antes de conectar (evita o erro 133)
+      await Future.delayed(const Duration(milliseconds: 1000));
       Object? erro;
       for (var tentativa = 1; tentativa <= 3; tentativa++) {
+        // Tentativas 1 e 2: conexão direta. Tentativa 3: "conexão automática" do Android,
+        // mais lenta, mas costuma passar quando a direta dá erro 133.
+        final automatica = tentativa == 3;
         try {
           _evento(
-            'conectando a ${device.platformName.isEmpty ? device.remoteId : device.platformName} (tentativa $tentativa de 3)',
+            'conectando (tentativa $tentativa de 3${automatica ? ', modo automático' : ''})',
           );
-          // mtu: null = sem negociar pacote maior (os comandos do contrato cabem nos 20 bytes padrão)
           await device.connect(
             license: License.free,
-            autoConnect: false,
-            mtu: null,
+            autoConnect: automatica,
+            mtu:
+                null, // sem negociar pacote maior (os comandos do contrato cabem nos 20 bytes padrão)
             timeout: const Duration(seconds: 15),
           );
+          if (automatica) {
+            // No modo automático o connect() volta antes de conectar: espera a conexão de verdade
+            await device.connectionState
+                .where((e) => e == BluetoothConnectionState.connected)
+                .first
+                .timeout(const Duration(seconds: 25));
+          }
           erro = null;
           _evento('conectado; procurando os serviços do controle');
           break;
@@ -153,7 +164,7 @@ class BleService {
           try {
             await device.disconnect();
           } catch (_) {}
-          await Future.delayed(const Duration(milliseconds: 800));
+          await Future.delayed(const Duration(milliseconds: 1200));
         }
       }
       if (erro != null) throw erro;
