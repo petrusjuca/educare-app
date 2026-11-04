@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
+import '../../core/widgets/animacoes.dart';
 import '../../core/widgets/figma_frame.dart';
 
 /// Tela 09 — Mapa da Trilha das vogais (pedagogia/design/telas_figma/09_trilha_vogais_mapa.png, 402 × 1498).
@@ -20,6 +21,9 @@ class Tela09TrilhaVogais extends StatelessWidget {
   final VoidCallback? aoTocarAtividades;
   final VoidCallback? aoTocarConfiguracoes;
 
+  /// Letra que a criança deve fazer agora: o cartão dela pulsa devagar ("me toque!").
+  final String? letraAtual;
+
   const Tela09TrilhaVogais({
     super.key,
     this.aoVoltar,
@@ -28,6 +32,7 @@ class Tela09TrilhaVogais extends StatelessWidget {
     this.aoTocarPerfil,
     this.aoTocarAtividades,
     this.aoTocarConfiguracoes,
+    this.letraAtual,
   });
 
   static const double _altura = 1498;
@@ -111,7 +116,11 @@ class Tela09TrilhaVogais extends StatelessWidget {
       for (final c in _cartoes)
         Positioned(
           left: c.x, top: c.y,
-          child: _CartaoLetra(c, aoTocar: aoTocarLetra == null ? null : () => aoTocarLetra!(c.letra)),
+          child: Pulsar(
+            ligado: c.letra == letraAtual,
+            amplitude: 0.06,
+            child: _CartaoLetra(c, aoTocar: aoTocarLetra == null ? null : () => aoTocarLetra!(c.letra)),
+          ),
         ),
     ];
   }
@@ -153,8 +162,8 @@ class _BotaoRedondo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: aoTocar,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: Container(
         width: 40,
         height: 40,
@@ -263,8 +272,8 @@ class _CartaoLetra extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: aoTocar,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: Container(
         width: 146,
         height: 82,

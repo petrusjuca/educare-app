@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
+import '../../core/widgets/animacoes.dart';
 import '../../core/widgets/figma_frame.dart';
 import '../widgets/molde_turma.dart';
 
@@ -192,9 +193,8 @@ class _CartaoTrilha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = pos.topoCirculo - pos.topo; // topo do círculo dentro do cartão
-    return GestureDetector(
-      onTap: aoTocar,
-      behavior: HitTestBehavior.opaque,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: _fundoCartao,

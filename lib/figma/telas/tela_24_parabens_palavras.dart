@@ -25,6 +25,7 @@ class Tela24ParabensPalavras extends StatelessWidget {
       topoImagem: 291,
       alturaImagem: 353,
       aoAvancar: aoAvancar,
+      comemorar: true,
     );
   }
 }

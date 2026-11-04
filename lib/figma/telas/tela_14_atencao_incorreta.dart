@@ -31,6 +31,7 @@ class Tela14AtencaoIncorreta extends StatelessWidget {
       topoImagem: 301,
       alturaImagem: 343,
       aoAvancar: aoAvancar,
+      tremer: true,
     );
   }
 }

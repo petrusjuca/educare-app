@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
+import '../../core/widgets/animacoes.dart';
 import '../../core/widgets/figma_frame.dart';
 import '../widgets/molde_turma.dart';
 
@@ -143,9 +144,8 @@ class _CartaoAluno extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cinza = GoogleFonts.nunito(fontWeight: FontWeight.w500, color: _cinzaTexto);
-    return GestureDetector(
-      onTap: aoTocar,
-      behavior: HitTestBehavior.opaque,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: DecoratedBox(
         decoration: BoxDecoration(
             color: EducareCores.branco, borderRadius: BorderRadius.circular(18), boxShadow: sombraTurma),

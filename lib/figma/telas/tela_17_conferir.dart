@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/widgets/animacoes.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
 import '../../core/widgets/figma_frame.dart';
@@ -79,8 +80,8 @@ class _CartaoLetra extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = letra.toUpperCase();
-    return GestureDetector(
-      onTap: aoTocar == null ? null : () => aoTocar!(l),
+    return Apertavel(
+      aoTocar: aoTocar == null ? null : () => aoTocar!(l),
       child: Container(
         width: 181,
         height: 181,

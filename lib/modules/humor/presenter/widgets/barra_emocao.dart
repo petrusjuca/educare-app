@@ -44,16 +44,21 @@ class BarraEmocao extends StatelessWidget {
                   const Positioned.fill(
                     child: ColoredBox(color: EducareCores.trilhoSlider),
                   ),
-                  // Pedaços pintados até o nível tocado
-                  for (int i = 0; i < niveisPorEmocao; i++)
-                    if (i < nivel)
-                      Positioned(
-                        left: _pedacos[i][0],
-                        width: _pedacos[i][1] - _pedacos[i][0],
-                        top: 0,
-                        bottom: 0,
-                        child: ColoredBox(color: emocao.cor),
-                      ),
+                  // Pintado até o fim do pedaço do nível tocado; enche (ou esvazia) deslizando.
+                  // As divisórias brancas, por cima, separam os pedaços como no Figma.
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: nivel == 0 ? 0 : _pedacos[nivel - 1][1]),
+                      duration: MediaQuery.of(context).disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, w, _) => SizedBox(width: w, child: ColoredBox(color: emocao.cor)),
+                    ),
+                  ),
                   // Divisórias brancas
                   for (final x in const [59.0, 106.0, 150.0, 201.0])
                     Positioned(

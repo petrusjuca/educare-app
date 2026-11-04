@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
+import '../../core/widgets/animacoes.dart';
 import '../../core/widgets/figma_frame.dart';
 import '../widgets/molde_trilha.dart';
 
@@ -148,8 +149,8 @@ class _CartaoPalavra extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: aoTocar,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: Container(
         width: 319,
         height: 132,

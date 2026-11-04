@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'animacoes.dart';
 
 /// Largura das telas no Figma do Educare (PNG exportados: 402 px).
 const double larguraFigma = 402;
@@ -17,12 +18,33 @@ class FigmaFrame extends StatelessWidget {
   final Color fundo;
   final List<Widget> children;
 
+  /// As peças aparecem em cascata, de cima para baixo, ao abrir a tela (terminam no lugar do Figma).
+  /// Fundos e cabeçalhos (peças presas no canto 0, 0) não se mexem.
+  final bool entrada;
+
   const FigmaFrame({
     super.key,
     this.altura = alturaFigma,
     required this.fundo,
     required this.children,
+    this.entrada = true,
   });
+
+  List<Widget> _comEntrada() => [
+    for (final c in children)
+      if (c is Positioned && !(c.left == 0 && c.top == 0) && (c.top ?? 0) < alturaFigma)
+        Positioned(
+          left: c.left, top: c.top, right: c.right, bottom: c.bottom, width: c.width, height: c.height,
+          child: Entrada(
+            // quanto mais para baixo, mais tarde (no máximo 0,35 s)
+            atraso: Duration(milliseconds: (350 * (c.top ?? 0) / alturaFigma).round()),
+            de: const Offset(0, 18),
+            child: c.child,
+          ),
+        )
+      else
+        c,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +64,7 @@ class FigmaFrame extends StatelessWidget {
               child: SizedBox(
                 width: larguraFigma,
                 height: altura,
-                child: Stack(clipBehavior: Clip.hardEdge, children: children),
+                child: Stack(clipBehavior: Clip.hardEdge, children: entrada ? _comEntrada() : children),
               ),
             ),
           );

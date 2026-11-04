@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
+import '../../core/widgets/animacoes.dart';
 import '../../core/widgets/figma_frame.dart';
 import 'molde_trilha.dart';
 
@@ -37,6 +38,10 @@ class TelaResposta extends StatelessWidget {
 
   final VoidCallback? aoAvancar;
 
+  /// Parabéns: chuva de confetes e o mascote pula. Atenção: o balão balança ("ops!").
+  final bool comemorar;
+  final bool tremer;
+
   const TelaResposta({
     super.key,
     required this.corBalao,
@@ -50,12 +55,15 @@ class TelaResposta extends StatelessWidget {
     required this.topoImagem,
     required this.alturaImagem,
     this.aoAvancar,
+    this.comemorar = false,
+    this.tremer = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final linhas = mensagem.split('\n');
     return FigmaFrame(
+      entrada: false, // animação própria, abaixo
       fundo: corFundoResposta,
       children: [
         // Arcos: recortes do PNG 12 (a 14 tem os mesmos pixels), y 0–64 e 792–873
@@ -63,26 +71,51 @@ class TelaResposta extends StatelessWidget {
             child: Image.asset('assets/images/figma/t12_arco_cima.png', fit: BoxFit.fill)),
         Positioned(left: 0, top: 791, width: larguraFigma, height: 83,
             child: Image.asset('assets/images/figma/t12_arco_baixo.png', fit: BoxFit.fill)),
-        // Balão: x 37–368, y 111–263, cantos 37, sombra 0 4 4
+        // Balão + título + mensagem: um bloco só, que cai do alto com um pulinho (e balança na Atenção)
         Positioned(
-          left: 37, top: 111,
-          child: Container(
-            width: 331,
-            height: 152,
-            decoration: BoxDecoration(color: corBalao, borderRadius: BorderRadius.circular(37), boxShadow: sombraFigma),
+          left: 0, top: 0, width: larguraFigma, height: 290,
+          child: Entrada(
+            de: const Offset(0, -40),
+            escalaInicial: 0.7,
+            duracao: const Duration(milliseconds: 600),
+            child: _tremerSe(
+              Stack(clipBehavior: Clip.none, children: [
+                // Balão: x 37–368, y 111–263, cantos 37, sombra 0 4 4
+                Positioned(
+                  left: 37, top: 111,
+                  child: Container(
+                    width: 331,
+                    height: 152,
+                    decoration: BoxDecoration(color: corBalao, borderRadius: BorderRadius.circular(37), boxShadow: sombraFigma),
+                  ),
+                ),
+                // Título: base da linha em y 155.3 (Nunito 900, 34.3)
+                _linha(titulo, centroTitulo, 120.6, 34.3, FontWeight.w900),
+                for (var i = 0; i < linhas.length; i++)
+                  _linha(linhas[i], i < centrosLinhas.length ? centrosLinhas[i] : 202.5, topoMensagem + 27 * i, 19.1,
+                      i == 0 ? FontWeight.w900 : FontWeight.w800),
+              ]),
+            ),
           ),
         ),
-        // Título: base da linha em y 155.3 (Nunito 900, 34.3)
-        _linha(titulo, centroTitulo, 120.6, 34.3, FontWeight.w900),
-        for (var i = 0; i < linhas.length; i++)
-          _linha(linhas[i], i < centrosLinhas.length ? centrosLinhas[i] : 202.5, topoMensagem + 27 * i, 19.1,
-              i == 0 ? FontWeight.w900 : FontWeight.w800),
+        // Mascote sobe pulando (no Parabéns, com mais pulo)
         Positioned(left: 27, top: topoImagem, width: 345, height: alturaImagem,
-            child: Image.asset(imagem, fit: BoxFit.fill)),
-        Positioned(left: 67, top: 701, child: BotaoAvancar(aoTocar: aoAvancar)),
+            child: Entrada(
+              atraso: const Duration(milliseconds: 200),
+              de: Offset(0, comemorar ? 80 : 30),
+              escalaInicial: comemorar ? 0.6 : 0.9,
+              duracao: const Duration(milliseconds: 700),
+              curva: comemorar ? Curves.elasticOut : Curves.easeOutBack,
+              child: Image.asset(imagem, fit: BoxFit.fill),
+            )),
+        Positioned(left: 67, top: 701,
+            child: Entrada(atraso: const Duration(milliseconds: 450), child: BotaoAvancar(aoTocar: aoAvancar))),
+        if (comemorar) const Positioned.fill(child: Confetes()),
       ],
     );
   }
+
+  Widget _tremerSe(Widget w) => tremer ? Tremer(atraso: const Duration(milliseconds: 550), child: w) : w;
 
   /// Uma linha de texto centrada em [centro] (caixa de 340 px, sem quebra).
   Widget _linha(String texto, double centro, double topo, double tamanho, FontWeight peso) {

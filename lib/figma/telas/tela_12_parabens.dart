@@ -32,6 +32,7 @@ class Tela12Parabens extends StatelessWidget {
       topoImagem: 289,
       alturaImagem: 355,
       aoAvancar: aoAvancar,
+      comemorar: true,
     );
   }
 }

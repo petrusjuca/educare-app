@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/educare_cores.dart';
+import '../../core/widgets/animacoes.dart';
 import '../../core/widgets/figma_frame.dart';
 
 /// Peças das telas do aluno no painel do professor (Figma 07 "Pedro Leonardo" e 08 "Relatório individual").
@@ -103,8 +104,8 @@ class BotaoChipAluno extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: aoTocar,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: Container(
         width: 160,
         height: 34,
@@ -131,8 +132,8 @@ class BotaoIniciarTrilha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: aoTocar,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: Container(
         width: 272,
         height: 57,
@@ -158,9 +159,8 @@ class LinkPersonalizar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: aoTocar,
-      behavior: HitTestBehavior.opaque,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: Text('Personalizar atividade >', style: nunitoAluno(14.1, FontWeight.w400, CoresAluno.titulo)),
     );
   }
@@ -175,8 +175,8 @@ class IconeBotaoAluno extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: aoTocar,
+    return Apertavel(
+      aoTocar: aoTocar,
       child: Image.asset('assets/images/figma/$arquivo', fit: BoxFit.fill, semanticLabel: descricao),
     );
   }

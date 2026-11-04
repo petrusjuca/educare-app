@@ -91,6 +91,7 @@ class _Tela01AberturaState extends State<Tela01Abertura> with SingleTickerProvid
     return GestureDetector(
       onLongPress: widget.aoToqueLongo,
       child: FigmaFrame(
+        entrada: false, // a abertura tem a animação própria
         fundo: const Color(0xFF589DBC),
         children: [
           Positioned(left: 0, top: 0, width: larguraFigma,
