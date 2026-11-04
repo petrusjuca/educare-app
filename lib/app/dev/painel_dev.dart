@@ -20,7 +20,8 @@ class BotaoDev extends StatefulWidget {
 }
 
 class _BotaoDevState extends State<BotaoDev> {
-  Offset _pos = const Offset(-1, -1);
+  // Distância do canto de baixo à direita (arrastável)
+  double _direita = 16, _baixo = 110;
 
   @override
   Widget build(BuildContext context) {
@@ -30,17 +31,17 @@ class _BotaoDevState extends State<BotaoDev> {
     }
     return LayoutBuilder(
       builder: (context, tela) {
-        if (_pos.dx < 0) {
-          _pos = Offset(tela.maxWidth - 64, tela.maxHeight - 140);
-        }
         return Stack(
           children: [
             widget.child,
             Positioned(
-              left: _pos.dx,
-              top: _pos.dy,
+              right: _direita,
+              bottom: _baixo,
               child: GestureDetector(
-                onPanUpdate: (d) => setState(() => _pos += d.delta),
+                onPanUpdate: (d) => setState(() {
+                  _direita -= d.delta.dx;
+                  _baixo -= d.delta.dy;
+                }),
                 onTap: () => _abrirPainel(),
                 child: Container(
                   width: 48,
