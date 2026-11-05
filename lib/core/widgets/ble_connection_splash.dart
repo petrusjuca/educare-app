@@ -112,7 +112,7 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
             _isConnecting = false;
             final motivo = _bleService.ultimoErro ?? '';
             _statusMessage =
-                // Depois de 3 tentativas, o Bluetooth do tablet costuma estar travado (erro 133/147):
+                // Depois das tentativas, o Bluetooth do tablet costuma estar travado (erro 133/147):
                 // só desligar e ligar (ou reiniciar o tablet) libera. O app não pode fazer isso sozinho.
                 'Não conectou. Desligue e ligue o Bluetooth do tablet,\n'
                 'aperte o botão EN da placa e toque de novo no EDUCARE.\n'

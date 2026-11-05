@@ -165,27 +165,31 @@ class BleService {
       // Só conexão DIRETA (autoConnect: false). O modo automático foi tirado: o plugin não fecha
       // (close) a conexão automática ao falhar, e cada falha prendia uma das poucas vagas de
       // conexão do Bluetooth do Android — até nada mais conectar sem reiniciar o Bluetooth.
-      // Espera crescente entre as tentativas (1 s, 2 s, 4 s), como recomenda a Nordic/AOSP.
-      for (var tentativa = 1; tentativa <= 3; tentativa++) {
+      // 2 tentativas de 30 s (o mesmo tempo do nRF Connect, que conectava quando o app desistia
+      // com 15 s: em 05/11 a antena perdia muitos pacotes e a conexão demorava a "pegar").
+      const tentativas = 2;
+      for (var tentativa = 1; tentativa <= tentativas; tentativa++) {
+        final inicio = DateTime.now();
+        String segundos() => '${DateTime.now().difference(inicio).inMilliseconds / 1000} s';
         try {
-          _evento('conectando (tentativa $tentativa de 3)');
+          _evento('conectando (tentativa $tentativa de $tentativas)');
           await device.connect(
             license: License.free,
             autoConnect: false,
             mtu:
                 null, // sem negociar pacote maior (os comandos do contrato cabem nos 20 bytes padrão)
-            timeout: const Duration(seconds: 15),
+            timeout: const Duration(seconds: 30),
           );
           erro = null;
-          _evento('conectado; procurando os serviços do controle');
+          _evento('conectado em ${segundos()}; procurando os serviços do controle');
           break;
         } catch (e) {
           erro = e;
-          _evento('tentativa $tentativa falhou: $e');
+          _evento('tentativa $tentativa falhou depois de ${segundos()}: $e');
           try {
             await device.disconnect(); // o plugin faz disconnect + close (libera a vaga)
           } catch (_) {}
-          if (tentativa < 3) await Future.delayed(Duration(seconds: 1 << (tentativa - 1)));
+          if (tentativa < tentativas) await Future.delayed(const Duration(seconds: 2));
         }
       }
       if (erro != null) throw erro;
