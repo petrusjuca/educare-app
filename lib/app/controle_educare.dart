@@ -35,7 +35,7 @@ class ControleEducare extends ChangeNotifier {
   bool _conectado = false;
   String? _ultimoLed;
 
-  /// Últimas mensagens (para o painel dev): "← A" recebido, "→ LED:A" enviado.
+  /// Últimas 200 mensagens, com hora (painel dev): "← A" recebido, "→ LED:A" enviado, "BT: …" conexão.
   final List<String> historico = [];
 
   /// Cada aperto: A, E, I, O, U, CERTO ou ERRADO.
@@ -58,12 +58,32 @@ class ControleEducare extends ChangeNotifier {
   Future<void> enviar(String comando) async {
     if (comando.startsWith('LED:')) _ultimoLed = comando;
     _registrar('→ $comando${_conectado ? '' : ' (sem controle)'}');
-    if (_conectado) await _ble.enviarComando(comando);
+    if (_conectado && !await _ble.enviarComando(comando)) _registrar('✗ $comando não chegou ao controle');
+  }
+
+  /// Botão "Desconectar" do 🐞: solta o controle (para testar de novo do zero).
+  Future<void> desconectar() async {
+    _registrar('BT: desconectando pelo app');
+    await _ble.disconnect();
+  }
+
+  /// Nome do controle conectado (ex.: EDUCARE-01), ou null.
+  String? get nomeControle {
+    final d = _ble.connectedDevice;
+    if (d == null) return null;
+    return d.platformName.isEmpty ? d.remoteId.str : d.platformName;
+  }
+
+  void limparHistorico() {
+    historico.clear();
+    notifyListeners();
   }
 
   void _registrar(String linha) {
-    historico.insert(0, linha);
-    if (historico.length > 30) historico.removeLast();
+    final h = DateTime.now();
+    String dois(int n) => n.toString().padLeft(2, '0');
+    historico.insert(0, '${dois(h.hour)}:${dois(h.minute)}:${dois(h.second)}  $linha');
+    if (historico.length > 200) historico.removeLast();
     notifyListeners();
   }
 

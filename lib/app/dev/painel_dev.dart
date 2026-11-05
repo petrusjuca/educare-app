@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/widgets/controles_som.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -122,14 +123,20 @@ class PainelDev extends StatelessWidget {
               Expanded(
                 child: Text(
                   controle.conectado
-                      ? 'Conectado'
+                      ? 'Conectado: ${controle.nomeControle ?? 'controle'}'
                       : 'Sem controle (use o simulador abaixo)',
                 ),
               ),
-              TextButton(
-                onPressed: () => irPara(Rotas.conectar),
-                child: const Text('Conectar'),
-              ),
+              if (controle.conectado)
+                TextButton(
+                  onPressed: controle.desconectar,
+                  child: const Text('Desconectar'),
+                )
+              else
+                TextButton(
+                  onPressed: () => irPara(Rotas.conectar),
+                  child: const Text('Conectar'),
+                ),
             ],
           ),
           const Text('Simular aperto no controle:'),
@@ -157,8 +164,27 @@ class PainelDev extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
+          Row(
+            children: [
+              const Expanded(child: Text('Histórico (mais novo em cima):')),
+              TextButton.icon(
+                icon: const Icon(Icons.copy, size: 18),
+                label: const Text('Copiar'),
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: controle.historico.join('\n')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Histórico copiado: cole no WhatsApp')),
+                  );
+                },
+              ),
+              TextButton(
+                onPressed: controle.limparHistorico,
+                child: const Text('Limpar'),
+              ),
+            ],
+          ),
           Container(
-            height: 110,
+            height: 260,
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -167,7 +193,7 @@ class PainelDev extends StatelessWidget {
             child: ListView(
               children: [
                 for (final l in controle.historico)
-                  Text(
+                  SelectableText(
                     l,
                     style: const TextStyle(
                       fontFamily: 'monospace',

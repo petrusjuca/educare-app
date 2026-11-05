@@ -306,6 +306,7 @@ class BleService {
       return;
     }
     final vogal = _extractVowelFromData(msg);
+    if (vogal == null) _evento('mensagem desconhecida do controle: "$msg"');
     if (vogal != null) {
       _vowelNotificationController.add(vogal);
       _bleDataController.add({
@@ -320,7 +321,7 @@ class BleService {
     final characteristic = _writeCharacteristic;
     if (characteristic == null) {
       // Sem dispositivo conectado o jogo segue normal (modo simulador); comando é descartado
-      debugPrint('Comando "$comando" descartado: sem característica RX');
+      _evento('comando "$comando" descartado: controle sem canal de escrita');
       return false;
     }
     try {
@@ -330,7 +331,7 @@ class BleService {
       );
       return true;
     } catch (e) {
-      debugPrint('Erro ao enviar comando "$comando": $e');
+      _evento('erro ao enviar "$comando": $e');
       return false;
     }
   }
