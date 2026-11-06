@@ -155,8 +155,38 @@ class BleService {
     return nova;
   }
 
+  /// Espera o Android dar este aparelho como desconectado (no máximo 3 s).
+  /// Sem isso, um aviso de "desconectado" atrasado da tentativa anterior pode chegar logo depois
+  /// do connect() novo e ser lido como a resposta dele: falha "instantânea" com 133 (0,22 s em 05/11).
+  Future<void> _esperarDesconectado(BluetoothDevice device) async {
+    if (device.isConnected) {
+      try {
+        await device.disconnect();
+      } catch (_) {}
+    }
+    await device.connectionState
+        .where((s) => s == BluetoothConnectionState.disconnected)
+        .first
+        .timeout(const Duration(seconds: 3), onTimeout: () => BluetoothConnectionState.disconnected);
+  }
+
   Future<bool> _conectar(BluetoothDevice device) async {
+    // Diagnóstico: cada mudança de estado que o Android avisa, com o motivo (vai para o histórico do 🐞)
+    final relogio = Stopwatch()..start();
+    StreamSubscription? estados;
     try {
+      estados = FlutterBluePlus.events.onConnectionStateChanged
+          .where((e) => e.device.remoteId == device.remoteId)
+          .listen((e) {
+        final m = device.disconnectReason;
+        final motivo = (e.connectionState == BluetoothConnectionState.disconnected && m != null)
+            ? ' (motivo ${m.code} ${m.description ?? ''})'
+            : '';
+        _evento('Android: ${e.connectionState.name}$motivo em ${relogio.elapsedMilliseconds} ms');
+      });
+    } catch (_) {} // sem Bluetooth (testes no computador)
+    try {
+      await _esperarDesconectado(device);
       // No Android, conectar com a busca ligada costuma falhar (erro 133): para a busca antes
       await FlutterBluePlus.stopScan();
       // Samsung e outros: esperar o rádio sair da busca antes de conectar (evita o erro 133)
@@ -189,7 +219,10 @@ class BleService {
           try {
             await device.disconnect(); // o plugin faz disconnect + close (libera a vaga)
           } catch (_) {}
-          if (tentativa < tentativas) await Future.delayed(const Duration(seconds: 2));
+          if (tentativa < tentativas) {
+            await _esperarDesconectado(device);
+            await Future.delayed(const Duration(seconds: 2)); // deixa chegar qualquer aviso atrasado
+          }
         }
       }
       if (erro != null) throw erro;
@@ -222,6 +255,8 @@ class BleService {
       ultimoErro = e.toString();
       _cleanupConnection();
       return false;
+    } finally {
+      await estados?.cancel();
     }
   }
 
