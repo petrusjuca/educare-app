@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/educare_cores.dart';
-import '../../../../core/theme/educare_textos.dart';
 import '../../models/humor_model.dart';
 
-/// Uma linha da tela de humor: nome da emoção, emoji e barra de 5 níveis.
+/// Barra de 5 níveis de uma emoção, com as medidas do Figma (tela 19):
+/// 253 × 34, cantos de 17, divisórias brancas de 1 px nas posições do Figma.
 class BarraEmocao extends StatelessWidget {
   final Emocao emocao;
   final int nivel; // 0 a 5
@@ -16,80 +16,93 @@ class BarraEmocao extends StatelessWidget {
     required this.aoTocarNivel,
   });
 
-  static const double _larguraEmoji = 56;
-  // Maior que no Figma (34) de propósito: alvo de toque confortável para a criança
-  static const double _alturaBarra = 44;
+  static const double largura = 253;
+  static const double altura = 34;
+
+  // Onde cada pedaço começa e termina (medido no PNG; os pedaços não são iguais)
+  static const List<List<double>> _pedacos = [
+    [0, 59],
+    [60, 106],
+    [107, 150],
+    [151, 201],
+    [202, largura],
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Nome da emoção, alinhado com o começo da barra
-        Padding(
-          padding: const EdgeInsets.only(left: _larguraEmoji + 12),
-          child: Text(
-            emocao.nome,
-            style: EducareTextos.rotuloHumor.copyWith(color: emocao.cor),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            SizedBox(
-              width: _larguraEmoji,
-              child: Text(
-                emocao.emoji,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 40),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: _barra()),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // Barra cinza dividida em 5 pedaços; os pedaços até o nível ficam coloridos
-  Widget _barra() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(_alturaBarra / 2),
-      child: SizedBox(
-        height: _alturaBarra,
-        child: Row(
-          children: [
-            for (int i = 1; i <= niveisPorEmocao; i++)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  label: '${emocao.nome}, nível $i de $niveisPorEmocao',
-                  child: GestureDetector(
-                    onTap: () => aoTocarNivel(i),
-                    child: Container(
-                      // linha branca entre os pedaços, como no Figma
-                      margin: EdgeInsets.only(left: i == 1 ? 0 : 2),
-                      color: i <= nivel ? emocao.cor : EducareCores.trilhoSlider,
-                      alignment: Alignment.centerLeft,
-                      // nível 0: só a "pontinha" colorida no começo da barra
-                      child: (i == 1 && nivel == 0) ? _pontinha() : null,
+    return SizedBox(
+      width: largura,
+      height: altura,
+      child: Stack(
+        children: [
+          // Trilho cinza com cantos de 17 (os pedaços pintados ficam dentro dele)
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(altura / 2),
+              child: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: ColoredBox(color: EducareCores.trilhoSlider),
+                  ),
+                  // Pintado até o fim do pedaço do nível tocado; enche (ou esvazia) deslizando.
+                  // As divisórias brancas, por cima, separam os pedaços como no Figma.
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: nivel == 0 ? 0 : _pedacos[nivel - 1][1]),
+                      duration: MediaQuery.of(context).disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, w, _) => SizedBox(width: w, child: ColoredBox(color: emocao.cor)),
                     ),
                   ),
+                  // Divisórias brancas
+                  for (final x in const [59.0, 106.0, 150.0, 201.0])
+                    Positioned(
+                      left: x,
+                      top: 0,
+                      bottom: 0,
+                      width: 1,
+                      child: const ColoredBox(color: EducareCores.branco),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          // Nível 0: só a "pontinha" (cápsula 17 × 34), POR CIMA do trilho, sem corte
+          if (nivel == 0)
+            Positioned(
+              left: 0,
+              top: 0,
+              width: 17,
+              height: altura,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: emocao.cor,
+                  borderRadius: BorderRadius.circular(8.5),
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _pontinha() {
-    return Container(
-      width: 22,
-      decoration: BoxDecoration(
-        color: emocao.cor,
-        borderRadius: BorderRadius.circular(_alturaBarra / 2),
+            ),
+          // Áreas de toque, uma por pedaço
+          for (int i = 0; i < niveisPorEmocao; i++)
+            Positioned(
+              left: _pedacos[i][0],
+              width: _pedacos[i][1] - _pedacos[i][0],
+              top: 0,
+              bottom: 0,
+              child: Semantics(
+                button: true,
+                label: '${emocao.nome}, nível ${i + 1} de $niveisPorEmocao',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => aoTocarNivel(i + 1),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -6,7 +6,7 @@ import '../models/humor_model.dart';
 class HumorProvider extends ChangeNotifier {
   // Aluno de teste (simulado) até existir login
   final String estudanteId = 'est1';
-  final String nomeAluno = 'Ana';
+  final String nomeAluno = 'Pedro'; // exemplo do Figma (Pedro Leonardo)
 
   // Nível atual de cada emoção (todas começam em 0)
   final Map<Emocao, int> _niveis = {

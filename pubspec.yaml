@@ -13,6 +13,7 @@ dependencies:
   audioplayers: ^5.2.1
   google_fonts: ^6.1.0
   flutter_blue_plus: ^2.0.2
+  shared_preferences: ^2.5.5
 
 dev_dependencies:
   flutter_test:
@@ -24,10 +25,14 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/figma/
+    - assets/fonts/
     - assets/audio/
     - assets/audio/vogais/
     - assets/audio/silabas/
     - assets/audio/palavras/
+    - assets/audio/efeitos/
+    - assets/audio/falas/
 
   # fonts:
   #   - family: CustomFont

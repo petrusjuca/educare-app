@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'dart:async' show Timer;
 
 // Initialize FlutterBluePlus with license
 void initFlutterBluePlus() {
@@ -30,9 +29,12 @@ class BleService {
 
   // Contrato BLE v2 — fonte da verdade: EDUCARE/CONTRATO_BLE.md
   static const String TARGET_DEVICE_NAME = "EDUCARE";
-  static const String SERVICE_UUID = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"; // Nordic UART
-  static const String CHARACTERISTIC_UUID = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"; // TX: dispositivo → app (notify)
-  static const String RX_CHARACTERISTIC_UUID = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"; // RX: app → dispositivo (write)
+  static const String SERVICE_UUID =
+      "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"; // Nordic UART
+  static const String CHARACTERISTIC_UUID =
+      "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"; // TX: dispositivo → app (notify)
+  static const String RX_CHARACTERISTIC_UUID =
+      "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"; // RX: app → dispositivo (write)
 
   // BLE state
   final FlutterBluePlus _flutterBlue = FlutterBluePlus();
@@ -46,49 +48,88 @@ class BleService {
   Timer? _periodicReadTimer;
 
   // Stream controllers
-  final _deviceStateController = StreamController<BluetoothDeviceState>.broadcast();
+  final _deviceStateController =
+      StreamController<BluetoothDeviceState>.broadcast();
   final _vowelNotificationController = StreamController<String>.broadcast();
-  final _botaoRespostaController = StreamController<String>.broadcast(); // CERTO / ERRADO
+  final _botaoRespostaController =
+      StreamController<String>.broadcast(); // CERTO / ERRADO
   final _scanResultsController = StreamController<List<ScanResult>>.broadcast();
   final _connectionStateController = StreamController<bool>.broadcast();
   final _bleDataController = StreamController<Map<String, dynamic>>.broadcast();
 
   // Streams
-  Stream<BluetoothDeviceState> get deviceStateStream => _deviceStateController.stream;
-  Stream<String> get vowelNotificationStream => _vowelNotificationController.stream;
+  Stream<BluetoothDeviceState> get deviceStateStream =>
+      _deviceStateController.stream;
+  Stream<String> get vowelNotificationStream =>
+      _vowelNotificationController.stream;
   Stream<String> get botaoRespostaStream => _botaoRespostaController.stream;
-  Stream<List<ScanResult>> get scanResultsStream => _scanResultsController.stream;
+  Stream<List<ScanResult>> get scanResultsStream =>
+      _scanResultsController.stream;
   Stream<bool> get connectionStateStream => _connectionStateController.stream;
   Stream<Map<String, dynamic>> get bleDataStream => _bleDataController.stream;
 
   // Getters
   bool get isConnected => _connectedDevice != null;
+
+  /// Etapas da conexão, para a tela de conectar e o histórico do 🐞 (diagnóstico à distância).
+  final _eventosController = StreamController<String>.broadcast();
+  Stream<String> get eventos => _eventosController.stream;
+  void _evento(String m) {
+    debugPrint('[BLE] $m');
+    _eventosController.add(m);
+  }
+
+  /// Motivo da última falha de conexão (mostrado na tela de conectar).
+  String? ultimoErro;
+  StreamSubscription<List<ScanResult>>? _scanResultsSub;
   BluetoothDevice? get connectedDevice => _connectedDevice;
 
   // Start scanning for BLE devices
   Future<void> startScan() async {
-    // Check bluetooth state
+    // Bluetooth desligado: avisa a tela (antes saía em silêncio e a tela ficava "Procurando..." para sempre)
     var state = await FlutterBluePlus.adapterState.first;
     if (state != BluetoothAdapterState.on) {
-      debugPrint("Bluetooth OFF");
-      return;
+      throw Exception(
+        'Bluetooth desligado. Ligue o Bluetooth e a Localização do aparelho.',
+      );
     }
 
-    // Stop previous scan
-    await FlutterBluePlus.stopScan();
+    // Já está procurando: não reinicia. O Android bloqueia EM SILÊNCIO quem inicia mais de
+    // 5 buscas em 30 s (a busca "roda" mas não acha nada) — era a demora para o EDUCARE aparecer.
+    final jaProcurando = FlutterBluePlus.isScanningNow;
 
-    // Attach listener only once
-    FlutterBluePlus.onScanResults.listen((results) {
-      _scanResultsController.add(results);
+    // Um ouvinte só (antes cada busca somava mais um)
+    await _scanResultsSub?.cancel();
+    _scanResultsSub = FlutterBluePlus.onScanResults.listen((results) {
+      final ordenados = [...results]
+        ..sort((a, b) => (ehEducare(b) ? 1 : 0) - (ehEducare(a) ? 1 : 0));
+      _scanResultsController.add(ordenados);
     });
 
-    // Start scan
-    await FlutterBluePlus.startScan(
-      androidUsesFineLocation: true,
-      timeout: const Duration(seconds: 30),
-    );
+    // Sem tempo limite: procura até conectar ou sair da tela (o controle pode ser ligado depois)
+    // removeIfGone: tira da lista quem parou de anunciar há 5 s (antes ficava um EDUCARE "fantasma":
+    // visto uma vez, depois conectado a outro aparelho ou reiniciando, e o toque nele não conectava)
+    if (!jaProcurando) {
+      await FlutterBluePlus.startScan(
+        androidUsesFineLocation: true,
+        continuousUpdates: true,
+        continuousDivisor: 4, // sinal atualizado sem inundar a tela
+        removeIfGone: const Duration(seconds: 5),
+      );
+    }
   }
 
+  /// Nome que o controle está anunciando agora (o firmware manda na resposta de busca).
+  /// O platformName é o nome que o Android guardou e pode demorar horas para aparecer.
+  static String nomeDe(ScanResult r) {
+    final anunciado = r.advertisementData.advName;
+    return anunciado.isNotEmpty ? anunciado : r.device.platformName;
+  }
+
+  /// É um controle Educare? Pelo nome OU pelo serviço Nordic UART, que vai no anúncio principal.
+  static bool ehEducare(ScanResult r) =>
+      nomeDe(r).toUpperCase().contains(TARGET_DEVICE_NAME) ||
+      r.advertisementData.serviceUuids.contains(Guid(SERVICE_UUID));
 
   // Stop scanning for BLE devices
   Future<void> stopScan() async {
@@ -96,9 +137,96 @@ class BleService {
   }
 
   // Connect to a specific device
-  Future<bool> connectToDevice(BluetoothDevice device) async {
+  /// Conexão em andamento (só pode haver UMA).
+  Future<bool>? _conectando;
+
+  /// Conecta ao controle. Se já há uma conexão em andamento, espera ela em vez de abrir outra:
+  /// duas ao mesmo tempo se sabotam (o disconnect() de uma, ao falhar, derruba a outra) e
+  /// nenhuma conecta — era o "aparece mas não conecta" de 04/11 (prints com 2 "tentativa 3").
+  Future<bool> connectToDevice(BluetoothDevice device) {
+    if (_connectedDevice?.remoteId == device.remoteId && isConnected) return Future.value(true);
+    final andamento = _conectando;
+    if (andamento != null) {
+      _evento('já está conectando: esperando a tentativa atual');
+      return andamento;
+    }
+    final nova = _conectar(device).whenComplete(() => _conectando = null);
+    _conectando = nova;
+    return nova;
+  }
+
+  /// Espera o Android dar este aparelho como desconectado (no máximo 3 s).
+  /// Sem isso, um aviso de "desconectado" atrasado da tentativa anterior pode chegar logo depois
+  /// do connect() novo e ser lido como a resposta dele: falha "instantânea" com 133 (0,22 s em 05/11).
+  Future<void> _esperarDesconectado(BluetoothDevice device) async {
+    if (device.isConnected) {
+      try {
+        await device.disconnect();
+      } catch (_) {}
+    }
+    await device.connectionState
+        .where((s) => s == BluetoothConnectionState.disconnected)
+        .first
+        .timeout(const Duration(seconds: 3), onTimeout: () => BluetoothConnectionState.disconnected);
+  }
+
+  Future<bool> _conectar(BluetoothDevice device) async {
+    // Diagnóstico: cada mudança de estado que o Android avisa, com o motivo (vai para o histórico do 🐞)
+    final relogio = Stopwatch()..start();
+    StreamSubscription? estados;
     try {
-      await device.connect(autoConnect: false, license: License.free);
+      estados = FlutterBluePlus.events.onConnectionStateChanged
+          .where((e) => e.device.remoteId == device.remoteId)
+          .listen((e) {
+        final m = device.disconnectReason;
+        final motivo = (e.connectionState == BluetoothConnectionState.disconnected && m != null)
+            ? ' (motivo ${m.code} ${m.description ?? ''})'
+            : '';
+        _evento('Android: ${e.connectionState.name}$motivo em ${relogio.elapsedMilliseconds} ms');
+      });
+    } catch (_) {} // sem Bluetooth (testes no computador)
+    try {
+      await _esperarDesconectado(device);
+      // No Android, conectar com a busca ligada costuma falhar (erro 133): para a busca antes
+      await FlutterBluePlus.stopScan();
+      // Samsung e outros: esperar o rádio sair da busca antes de conectar (evita o erro 133)
+      await Future.delayed(const Duration(milliseconds: 1000));
+      Object? erro;
+      // Só conexão DIRETA (autoConnect: false). O modo automático foi tirado: o plugin não fecha
+      // (close) a conexão automática ao falhar, e cada falha prendia uma das poucas vagas de
+      // conexão do Bluetooth do Android — até nada mais conectar sem reiniciar o Bluetooth.
+      // 2 tentativas de 30 s (o mesmo tempo do nRF Connect, que conectava quando o app desistia
+      // com 15 s: em 05/11 a antena perdia muitos pacotes e a conexão demorava a "pegar").
+      const tentativas = 2;
+      for (var tentativa = 1; tentativa <= tentativas; tentativa++) {
+        final inicio = DateTime.now();
+        String segundos() => '${DateTime.now().difference(inicio).inMilliseconds / 1000} s';
+        try {
+          _evento('conectando (tentativa $tentativa de $tentativas)');
+          await device.connect(
+            license: License.free,
+            autoConnect: false,
+            mtu:
+                null, // sem negociar pacote maior (os comandos do contrato cabem nos 20 bytes padrão)
+            timeout: const Duration(seconds: 30),
+          );
+          erro = null;
+          _evento('conectado em ${segundos()}; procurando os serviços do controle');
+          break;
+        } catch (e) {
+          erro = e;
+          _evento('tentativa $tentativa falhou depois de ${segundos()}: $e');
+          try {
+            await device.disconnect(); // o plugin faz disconnect + close (libera a vaga)
+          } catch (_) {}
+          if (tentativa < tentativas) {
+            await _esperarDesconectado(device);
+            await Future.delayed(const Duration(seconds: 2)); // deixa chegar qualquer aviso atrasado
+          }
+        }
+      }
+      if (erro != null) throw erro;
+      ultimoErro = null;
       _connectedDevice = device;
 
       // Listen for connection state changes
@@ -108,9 +236,12 @@ class BleService {
             ? BluetoothDeviceState.connected
             : BluetoothDeviceState.disconnected;
         _deviceStateController.add(deviceState);
-        _connectionStateController.add(state == BluetoothConnectionState.connected);
+        _connectionStateController.add(
+          state == BluetoothConnectionState.connected,
+        );
 
         if (state == BluetoothConnectionState.disconnected) {
+          _evento('desconectado');
           _cleanupConnection();
         }
       });
@@ -121,8 +252,11 @@ class BleService {
       return true;
     } catch (e) {
       debugPrint('Error connecting to device: $e');
+      ultimoErro = e.toString();
       _cleanupConnection();
       return false;
+    } finally {
+      await estados?.cancel();
     }
   }
 
@@ -131,206 +265,48 @@ class BleService {
     if (_connectedDevice == null) return;
 
     try {
-      List<BluetoothService> services = await _connectedDevice!.discoverServices();
-      debugPrint('Discovered ${services.length} services');
+      List<BluetoothService> services = await _connectedDevice!
+          .discoverServices(timeout: 10);
+      _evento('${services.length} serviços encontrados');
 
-      // 1º: procura o serviço do contrato (Nordic UART — ver CONTRATO_BLE.md)
+      // Serviço do contrato (Nordic UART — ver CONTRATO_BLE.md): TX recebe, RX envia
       for (BluetoothService service in services) {
-        if (service.uuid.toString().toUpperCase() != SERVICE_UUID) continue;
-        for (BluetoothCharacteristic characteristic in service.characteristics) {
-          String characteristicUuid = characteristic.uuid.toString().toUpperCase();
-          if (characteristicUuid == CHARACTERISTIC_UUID) {
+        if (service.uuid != Guid(SERVICE_UUID)) continue;
+        for (BluetoothCharacteristic characteristic
+            in service.characteristics) {
+          if (characteristic.uuid == Guid(CHARACTERISTIC_UUID)) {
             _vowelCharacteristic = characteristic;
-          } else if (characteristicUuid == RX_CHARACTERISTIC_UUID) {
+          } else if (characteristic.uuid == Guid(RX_CHARACTERISTIC_UUID)) {
             _writeCharacteristic = characteristic;
           }
         }
       }
-      if (_vowelCharacteristic != null) {
-        debugPrint('Contrato BLE v2: TX/RX encontrados no serviço Nordic UART');
-        await _setupNotifications();
-      }
 
-      // Fallback pra firmware fora do contrato: qualquer característica NOTIFY/WRITE
-      for (BluetoothService service in services) {
-        String serviceUuid = service.uuid.toString().toUpperCase();
-        debugPrint('Service discovered: $serviceUuid');
-
-        for (BluetoothCharacteristic characteristic in service.characteristics) {
-          String characteristicUuid = characteristic.uuid.toString().toUpperCase();
-          debugPrint('Characteristic: $characteristicUuid, Properties: notify=${characteristic.properties.notify}, indicate=${characteristic.properties.indicate}');
-
-          // Se suporta NOTIFY, use como característica alvo
-          if (characteristic.properties.notify || characteristic.properties.indicate) {
-            if (_vowelCharacteristic == null) {
-              _vowelCharacteristic = characteristic;
-              debugPrint('Set vowel characteristic: $characteristicUuid');
-              await _setupNotifications();
+      // Firmware fora do contrato (antigo): primeira característica NOTIFY e primeira WRITE
+      if (_vowelCharacteristic == null || _writeCharacteristic == null) {
+        for (BluetoothService service in services) {
+          for (BluetoothCharacteristic c in service.characteristics) {
+            if (_vowelCharacteristic == null &&
+                (c.properties.notify || c.properties.indicate)) {
+              _vowelCharacteristic = c;
+            }
+            if (_writeCharacteristic == null &&
+                (c.properties.write || c.properties.writeWithoutResponse)) {
+              _writeCharacteristic = c;
             }
           }
-          if (_writeCharacteristic == null &&
-              (characteristic.properties.write ||
-                  characteristic.properties.writeWithoutResponse)) {
-            _writeCharacteristic = characteristic;
-          }
         }
       }
+      _evento(
+        'recebe (TX): ${_vowelCharacteristic != null ? 'ok' : 'NÃO ACHOU'} · '
+        'envia (RX): ${_writeCharacteristic != null ? 'ok' : 'NÃO ACHOU'}',
+      );
 
-      // Monitora todos os serviços
-      await _monitorAllServices(services);
-
+      // Só a notificação do contrato. NÃO ligar notificação/leitura em tudo (o código antigo fazia isso:
+      // apertos chegavam 2 vezes e as leituras periódicas brigavam com os comandos no Android)
+      if (_vowelCharacteristic != null) await _setupNotifications();
     } catch (e) {
-      debugPrint('Error discovering services: $e');
-    }
-  }
-
-  // Monitor all services and characteristics
-  Future<void> _monitorAllServices(List<BluetoothService> services) async {
-    // List to track readable characteristics that don't support notifications
-    List<Map<String, dynamic>> readableCharacteristics = [];
-
-    for (BluetoothService service in services) {
-      String serviceUuid = service.uuid.toString().toUpperCase();
-
-      for (BluetoothCharacteristic characteristic in service.characteristics) {
-        String characteristicUuid = characteristic.uuid.toString().toUpperCase();
-
-        // Skip the target characteristic as it's already being monitored
-        if (_vowelCharacteristic != null && 
-            characteristicUuid == _vowelCharacteristic!.uuid.toString().toUpperCase()) {
-          continue;
-        }
-
-        // Store the characteristic for reference with a key that includes both service and characteristic UUIDs
-        String key = "$serviceUuid|$characteristicUuid";
-        _monitoredCharacteristics[key] = characteristic;
-
-        // Set up notifications if the characteristic supports it
-        if (characteristic.properties.notify || characteristic.properties.indicate) {
-          try {
-            await characteristic.setNotifyValue(true);
-
-            // Listen for notifications
-            StreamSubscription subscription = characteristic.value.listen((value) {
-              if (value.isNotEmpty) {
-                // Try to convert to string for logging
-                String dataString;
-                try {
-                  dataString = String.fromCharCodes(value);
-                } catch (e) {
-                  dataString = "Binary data: ${value.toString()}";
-                }
-
-                debugPrint('Received data from $serviceUuid/$characteristicUuid: $dataString');
-
-                // Broadcast the data
-                _bleDataController.add({
-                  'serviceUuid': serviceUuid,
-                  'characteristicUuid': characteristicUuid,
-                  'data': value,
-                  'dataString': dataString,
-                  'timestamp': DateTime.now().millisecondsSinceEpoch,
-                });
-
-                _processarMensagem(dataString);
-              }
-            });
-
-            _serviceSubscriptions.add(subscription);
-            debugPrint('Set up notifications for $serviceUuid/$characteristicUuid');
-          } catch (e) {
-            debugPrint('Error setting up notifications for $characteristicUuid: $e');
-          }
-        } else {
-          debugPrint('Characteristic $characteristicUuid does not support notifications');
-
-          // For characteristics that don't support notifications, try to read them periodically
-          if (characteristic.properties.read) {
-            // Add to the list of readable characteristics
-            readableCharacteristics.add({
-              'characteristic': characteristic,
-              'serviceUuid': serviceUuid,
-              'characteristicUuid': characteristicUuid,
-            });
-
-            // Read the initial value
-            try {
-              List<int> value = await characteristic.read();
-              String dataString;
-              try {
-                dataString = String.fromCharCodes(value);
-              } catch (e) {
-                dataString = "Binary data: ${value.toString()}";
-              }
-
-              debugPrint('Read data from $serviceUuid/$characteristicUuid: $dataString');
-
-              // Broadcast the data
-              _bleDataController.add({
-                'serviceUuid': serviceUuid,
-                'characteristicUuid': characteristicUuid,
-                'data': value,
-                'dataString': dataString,
-                'timestamp': DateTime.now().millisecondsSinceEpoch,
-              });
-            } catch (e) {
-              debugPrint('Error reading characteristic $characteristicUuid: $e');
-            }
-          }
-        }
-      }
-    }
-
-    // Set up periodic reading for readable characteristics
-    if (readableCharacteristics.isNotEmpty) {
-      // Cancel any existing timer
-      _periodicReadTimer?.cancel();
-
-      // Create a new timer that reads all readable characteristics every 2 seconds
-      _periodicReadTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
-        // Check if we're still connected
-        if (_connectedDevice == null) {
-          timer.cancel();
-          _periodicReadTimer = null;
-          return;
-        }
-
-        // Read all readable characteristics
-        for (var item in readableCharacteristics) {
-          final characteristic = item['characteristic'] as BluetoothCharacteristic;
-          final serviceUuid = item['serviceUuid'] as String;
-          final characteristicUuid = item['characteristicUuid'] as String;
-
-          try {
-            List<int> value = await characteristic.read();
-            if (value.isNotEmpty) {
-              // Try to convert to string for logging
-              String dataString;
-              try {
-                dataString = String.fromCharCodes(value);
-              } catch (e) {
-                dataString = "Binary data: ${value.toString()}";
-              }
-
-              debugPrint('Periodic read from $serviceUuid/$characteristicUuid: $dataString');
-
-              // Broadcast the data
-              _bleDataController.add({
-                'serviceUuid': serviceUuid,
-                'characteristicUuid': characteristicUuid,
-                'data': value,
-                'dataString': dataString,
-                'timestamp': DateTime.now().millisecondsSinceEpoch,
-                'isPeriodicRead': true,
-              });
-            }
-          } catch (e) {
-            debugPrint('Error reading characteristic $characteristicUuid: $e');
-          }
-        }
-      });
-
-      debugPrint('Started periodic reading of ${readableCharacteristics.length} readable characteristics');
+      _evento('erro ao procurar serviços: $e');
     }
   }
 
@@ -343,19 +319,20 @@ class BleService {
       await _vowelCharacteristic!.setNotifyValue(true);
 
       // Listen for notifications
-      _characteristicSubscription = _vowelCharacteristic!.value.listen((value) {
-        if (value.isNotEmpty) {
-          // Convert the received bytes to a string
-          String data = String.fromCharCodes(value);
-          debugPrint('Received notification: $data');
+      _characteristicSubscription = _vowelCharacteristic!.onValueReceived
+          .listen((value) {
+            if (value.isNotEmpty) {
+              // Convert the received bytes to a string
+              String data = String.fromCharCodes(value);
+              debugPrint('Received notification: $data');
 
-          _processarMensagem(data);
-        }
-      });
+              _processarMensagem(data);
+            }
+          });
 
-      debugPrint('Notifications set up successfully');
+      _evento('pronto: ouvindo os botões do controle');
     } catch (e) {
-      debugPrint('Error setting up notifications: $e');
+      _evento('erro ao ligar a notificação: $e');
     }
   }
 
@@ -368,6 +345,7 @@ class BleService {
       return;
     }
     final vogal = _extractVowelFromData(msg);
+    if (vogal == null) _evento('mensagem desconhecida do controle: "$msg"');
     if (vogal != null) {
       _vowelNotificationController.add(vogal);
       _bleDataController.add({
@@ -382,7 +360,7 @@ class BleService {
     final characteristic = _writeCharacteristic;
     if (characteristic == null) {
       // Sem dispositivo conectado o jogo segue normal (modo simulador); comando é descartado
-      debugPrint('Comando "$comando" descartado: sem característica RX');
+      _evento('comando "$comando" descartado: controle sem canal de escrita');
       return false;
     }
     try {
@@ -392,7 +370,7 @@ class BleService {
       );
       return true;
     } catch (e) {
-      debugPrint('Erro ao enviar comando "$comando": $e');
+      _evento('erro ao enviar "$comando": $e');
       return false;
     }
   }

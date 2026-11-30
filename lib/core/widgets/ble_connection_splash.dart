@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'animacoes.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../modules/ble/services/ble_service.dart';
@@ -8,10 +9,7 @@ import '../../modules/ble/services/ble_service.dart';
 class BleConnectionSplash extends StatefulWidget {
   final Widget nextScreen;
 
-  const BleConnectionSplash({
-    super.key,
-    required this.nextScreen,
-  });
+  const BleConnectionSplash({super.key, required this.nextScreen});
 
   @override
   State<BleConnectionSplash> createState() => _BleConnectionSplashState();
@@ -34,23 +32,32 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
     _startScan();
   }
 
+  StreamSubscription<String>? _eventosSub;
+
   void _setupBleListeners() {
+    // Mostra cada etapa da conexão na tela
+    _eventosSub = _bleService.eventos.listen((m) {
+      if (mounted && _isConnecting) setState(() => _statusMessage = m);
+    });
     // Listener para resultados de scan
     _scanSubscription = _bleService.scanResultsStream.listen((results) {
       if (mounted) {
         setState(() {
           _scanResults = results;
-          if (results.isEmpty) {
-            _statusMessage = 'Procurando por ESP32...';
-          } else {
-            _statusMessage = 'Dispositivos encontrados! Selecione um para conectar.';
+          if (!_statusMessage.startsWith('Falha') && !_statusMessage.startsWith('Não conectou') &&
+              !_statusMessage.startsWith('Erro')) {
+            _statusMessage = results.isEmpty
+                ? 'Procurando o controle EDUCARE...'
+                : 'Toque no EDUCARE para conectar.';
           }
         });
       }
     });
 
     // Listener para mudanças de conexão
-    _connectionSubscription = _bleService.connectionStateStream.listen((connected) {
+    _connectionSubscription = _bleService.connectionStateStream.listen((
+      connected,
+    ) {
       if (mounted && connected) {
         setState(() {
           _isConnecting = false;
@@ -61,7 +68,7 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
         Future.delayed(const Duration(seconds: 2), () {
           if (mounted) {
             Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => widget.nextScreen),
+              RotaEducare(builder: (_) => widget.nextScreen),
             );
           }
         });
@@ -92,20 +99,29 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
     if (mounted) {
       setState(() {
         _isConnecting = true;
-        _statusMessage = 'Conectando a ${result.device.platformName}...';
+        _statusMessage = 'Conectando a ${BleService.nomeDe(result)}...';
       });
     }
 
     try {
       final success = await _bleService.connectToDevice(result.device);
-      
+
       if (!success) {
         if (mounted) {
           setState(() {
             _isConnecting = false;
-            _statusMessage = 'Falha ao conectar. Tente novamente.';
+            final motivo = _bleService.ultimoErro ?? '';
+            _statusMessage =
+                // Depois das tentativas, o Bluetooth do tablet costuma estar travado (erro 133/147):
+                // só desligar e ligar (ou reiniciar o tablet) libera. O app não pode fazer isso sozinho.
+                'Não conectou. Desligue e ligue o Bluetooth do tablet,\n'
+                'aperte o botão EN da placa e toque de novo no EDUCARE.\n'
+                'Se continuar, reinicie o tablet.'
+                '${motivo.isEmpty ? '' : '\n(${motivo.length > 90 ? motivo.substring(0, 90) : motivo})'}';
           });
         }
+        _bleService
+            .startScan(); // volta a procurar sem apagar a mensagem de falha
       }
       // Se sucesso, o listener já navega automaticamente
     } catch (e) {
@@ -113,7 +129,9 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
       if (mounted) {
         setState(() {
           _isConnecting = false;
-          _statusMessage = 'Erro: ${e.toString().substring(0, 50)}...';
+          final msg = e.toString();
+          _statusMessage =
+              'Erro: ${msg.length > 90 ? msg.substring(0, 90) : msg}';
         });
       }
     }
@@ -123,6 +141,7 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
   void dispose() {
     _scanSubscription?.cancel();
     _connectionSubscription?.cancel();
+    _eventosSub?.cancel();
     _bleService.stopScan();
     super.dispose();
   }
@@ -139,11 +158,7 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
               padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.bluetooth,
-                    size: 64,
-                    color: Colors.white,
-                  ),
+                  Icon(Icons.bluetooth, size: 64, color: Colors.white),
                   const SizedBox(height: 16),
                   Text(
                     'Conectar ESP32',
@@ -175,7 +190,9 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
                         children: [
                           if (_isScanning)
                             const CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             )
                           else
                             const Icon(
@@ -185,7 +202,9 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
                             ),
                           const SizedBox(height: 16),
                           Text(
-                            _isScanning ? 'Procurando...' : 'Nenhum dispositivo encontrado',
+                            _isScanning
+                                ? 'Procurando...'
+                                : 'Nenhum dispositivo encontrado',
                             style: GoogleFonts.fredoka(
                               fontSize: 16,
                               color: Colors.white70,
@@ -199,12 +218,14 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
                       itemCount: _scanResults.length,
                       itemBuilder: (context, index) {
                         final result = _scanResults[index];
-                        final deviceName = result.device.platformName.isEmpty
-                            ? 'Dispositivo desconhecido'
-                            : result.device.platformName;
-                        final isEducare = deviceName.contains('EDUCARE') || 
-                                          deviceName.contains('ESP32_NimBLE') ||
-                                          deviceName.contains('DLJ3');
+                        // Nome anunciado agora (não o que o Android guardou) e EDUCARE reconhecido pelo serviço
+                        final nome = BleService.nomeDe(result);
+                        final isEducare = BleService.ehEducare(result);
+                        final deviceName = nome.isNotEmpty
+                            ? nome
+                            : (isEducare
+                                  ? 'EDUCARE'
+                                  : 'Dispositivo desconhecido');
                         final signalStrength = result.rssi;
 
                         return Container(
@@ -213,20 +234,26 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: isEducare ? const Color(0xFF4CAF50) : Colors.grey[300]!,
+                              color: isEducare
+                                  ? const Color(0xFF4CAF50)
+                                  : Colors.grey[300]!,
                               width: 2,
                             ),
                           ),
                           child: ListTile(
                             leading: Icon(
                               Icons.bluetooth,
-                              color: isEducare ? const Color(0xFF4CAF50) : Colors.grey,
+                              color: isEducare
+                                  ? const Color(0xFF4CAF50)
+                                  : Colors.grey,
                             ),
                             title: Text(
                               deviceName,
                               style: GoogleFonts.fredoka(
                                 fontWeight: FontWeight.w600,
-                                color: isEducare ? const Color(0xFF4CAF50) : Colors.black,
+                                color: isEducare
+                                    ? const Color(0xFF4CAF50)
+                                    : Colors.black,
                               ),
                             ),
                             subtitle: Text(
@@ -256,7 +283,9 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
                                       ),
                                     ),
                                   ),
-                            onTap: _isConnecting ? null : () => _connectToDevice(result),
+                            onTap: _isConnecting
+                                ? null
+                                : () => _connectToDevice(result),
                           ),
                         );
                       },
@@ -269,7 +298,7 @@ class _BleConnectionSplashState extends State<BleConnectionSplash> {
               child: TextButton(
                 onPressed: () {
                   Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (_) => widget.nextScreen),
+                    RotaEducare(builder: (_) => widget.nextScreen),
                   );
                 },
                 child: Text(
